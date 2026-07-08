@@ -23,8 +23,7 @@ import pydantic
 from tadpl import Box, Image
 from tadpl._image import ImageSerializationModel
 from tadpl.fits._common import ExtensionKey, FitsOpaqueMetadata
-from tadpl.serialization import ArchiveReadError
-from tadpl.serialization import read as read_archive
+from tadpl.serialization import ArchiveReadError, read_archive
 
 try:
     import zarr

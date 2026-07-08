@@ -20,7 +20,7 @@ import numpy as np
 
 from tadpl import Box, Image
 from tadpl.fits import write as fits_write
-from tadpl.serialization import read as read_archive
+from tadpl.serialization import read_archive
 
 try:
     import zarr  # noqa: F401
