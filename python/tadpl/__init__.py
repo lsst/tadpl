@@ -11,6 +11,7 @@
 
 from ._backgrounds import *
 from ._color_image import *
+from ._ellipses import *
 from ._generalized_image import *
 from ._geom import *
 from ._image import *
