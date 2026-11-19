@@ -18,6 +18,7 @@ nitpick_ignore = [
   ["py:class", "array-like"],
   ["py:class", "scalar"],
   ["py:class", "T"],  # type variables don't resolve
+  ["py:class", "T_co"],  # type variables don't resolve
   ["py:class", "P"],  # type variables don't resolve
   ["py:class", "V"],  # type variables don't resolve
   ["py:class", "F"],  # type variables don't resolve
