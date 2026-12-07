@@ -11,9 +11,8 @@
 
 from __future__ import annotations
 
-import os
 import warnings
-from typing import Any
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -22,12 +21,13 @@ from tadpl import Box, Image
 from tadpl.describe import DescribableMixin, Report
 from tadpl.psfs import GaussianPointSpreadFunction, PiffWrapper, PointSpreadFunction
 from tadpl.psfs._piff import PiffObjectModel, _ArchivePiffReader, _ArchivePiffWriter
+from tadpl.serialization import read_archive
 from tadpl.tests import (
     RoundtripFits,
     RoundtripJson,
     RoundtripNdf,
-    compare_psf_to_legacy,
-    reset_afw_mask_planes,  # noqa: F401
+    assert_psfs_equal,
+    current_fixture_path,
 )
 
 try:
@@ -37,37 +37,10 @@ try:
 except ImportError:
     HAVE_H5PY = False
 
-try:
-    from lsst.afw.detection import Psf as LegacyPsf
-except ImportError:
-    type LegacyPsf = Any  # type: ignore[no-redef]
-
-EXTERNAL_DATA_DIR = os.environ.get("TESTDATA_IMAGES_DIR", None)
 
 skip_no_h5py = pytest.mark.skipif(not HAVE_H5PY, reason="h5py is not installed")
 
-
-@pytest.fixture
-def legacy_piff_psf_and_bbox(reset_afw_mask_planes: None) -> tuple[LegacyPsf, Box]:  # noqa: F811
-    """Return a legacy-wrapped Piff PSF and its bounding box.
-
-    Skips if TESTDATA_IMAGES_DIR is unset, piff is unavailable, or afw is
-    unavailable.
-    """
-    # reset_afw_mask_planes will have already skipped if afw is not available.
-    from lsst.afw.image import ExposureFitsReader
-
-    if EXTERNAL_DATA_DIR is None:
-        pytest.skip("TESTDATA_IMAGES_DIR is not in the environment.")
-    try:
-        import piff  # noqa: F401
-    except ImportError:
-        pytest.skip("'piff' could not be imported.")
-    filename = os.path.join(EXTERNAL_DATA_DIR, "dp2", "legacy", "visit_image.fits")
-    reader = ExposureFitsReader(filename)
-    legacy_psf = reader.readPsf()
-    bounds = Box.from_legacy(reader.readBBox())
-    return legacy_psf, bounds
+FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 
 
 def test_gaussian_psf_repr_pinned() -> None:
@@ -161,35 +134,6 @@ def test_gaussian() -> None:
         GaussianPointSpreadFunction(-2.5, bounds=bounds, stamp_size=33)
 
 
-def test_gaussian_from_legacy(reset_afw_mask_planes: None) -> None:  # noqa: F811
-    """Test converting a legacy GaussianPsf to and from
-    GaussianPointSpreadFunction.
-    """
-    # reset_afw_mask_planes will have already skipped if afw is not available.
-    from lsst.afw.detection import GaussianPsf
-    from lsst.geom import Point2D
-
-    bounds = Box.factory[0:64, 0:48]
-    legacy_psf = GaussianPsf(33, 33, 2.5)
-    psf = PointSpreadFunction.from_legacy(legacy_psf, bounds)
-    assert isinstance(psf, GaussianPointSpreadFunction)
-    assert psf == GaussianPointSpreadFunction(2.5, bounds=bounds, stamp_size=33)
-    # The kernels match to round-off, so compare_psf_to_legacy (which checks
-    # exact equality) cannot be used.
-    for x, y in [(10.0, 10.0), (10.3, 20.7)]:
-        legacy_kernel = Image.from_legacy(legacy_psf.computeKernelImage(Point2D(x, y)))
-        kernel = psf.compute_kernel_image(x=x, y=y)
-        assert kernel.bbox == legacy_kernel.bbox
-        np.testing.assert_allclose(kernel.array, legacy_kernel.array, rtol=0, atol=1e-15)
-    legacy_psf_2 = psf.to_legacy()
-    assert isinstance(legacy_psf_2, GaussianPsf)
-    assert legacy_psf_2.getSigma() == legacy_psf.getSigma()
-    assert legacy_psf_2.getDimensions() == legacy_psf.getDimensions()
-
-    with pytest.raises(ValueError, match="must be square"):
-        PointSpreadFunction.from_legacy(GaussianPsf(33, 31, 2.5), bounds)
-
-
 def test_piff_writer_normalizes_tuple_metadata():  # intentionally untyped
     """Test that Piff metadata is normalized to JSON-like values."""
     writer = _ArchivePiffWriter()
@@ -251,34 +195,39 @@ def test_piff_stellar_image_centering(x: float, y: float) -> None:
     assert y_centroid == pytest.approx(y, abs=1e-4)
 
 
-def test_piff(legacy_piff_psf_and_bbox: tuple[LegacyPsf, Box]) -> None:
-    """Test round-tripping a legacy Piff PSF through FITS and JSON archives,
-    and converting it back to a legacy PSF.
+@pytest.fixture
+def piff_psf() -> PiffWrapper:
+    """Return the Piff PSF of the committed schema fixture, which was derived
+    from a real PSF model.
     """
+    pytest.importorskip("piff")
+    psf = read_archive(current_fixture_path(FIXTURE_DIR, "piff_psf"))
+    assert isinstance(psf, PiffWrapper)
+    return psf
+
+
+def test_piff(piff_psf: PiffWrapper) -> None:
+    """Test round-tripping a Piff PSF through FITS and JSON archives."""
     from piff import PSF
 
-    legacy_psf, bounds = legacy_piff_psf_and_bbox
-    psf = PointSpreadFunction.from_legacy(legacy_psf, bounds)
-    assert isinstance(psf, PiffWrapper)
-    assert psf.bounds == bounds
-    assert isinstance(psf.piff_psf, PSF)
-    compare_psf_to_legacy(psf, legacy_psf)
-    with RoundtripFits(psf) as roundtrip1:
+    assert isinstance(piff_psf.piff_psf, PSF)
+    with RoundtripFits(piff_psf) as roundtrip1:
         pass
-    compare_psf_to_legacy(roundtrip1.result, legacy_psf)
-    with RoundtripJson(psf) as roundtrip2:
+    assert isinstance(roundtrip1.result, PiffWrapper)
+    assert roundtrip1.result.bounds == piff_psf.bounds
+    assert assert_psfs_equal(roundtrip1.result, piff_psf) > 0
+    with RoundtripJson(piff_psf) as roundtrip2:
         pass
-    compare_psf_to_legacy(roundtrip2.result, legacy_psf)
-    legacy_psf_2 = roundtrip1.result.to_legacy()
-    compare_psf_to_legacy(psf, legacy_psf_2)
-    assert legacy_psf.getAveragePosition() == legacy_psf_2.getAveragePosition()
+    assert isinstance(roundtrip2.result, PiffWrapper)
+    assert roundtrip2.result.bounds == piff_psf.bounds
+    assert assert_psfs_equal(roundtrip2.result, piff_psf) > 0
 
 
 @skip_no_h5py
-def test_piff_ndf_roundtrip(legacy_piff_psf_and_bbox: tuple[LegacyPsf, Box]) -> None:
-    """Test round-tripping a legacy Piff PSF through an NDF archive."""
-    legacy_psf, bounds = legacy_piff_psf_and_bbox
-    psf = PointSpreadFunction.from_legacy(legacy_psf, bounds)
-    with RoundtripNdf(psf) as roundtrip:
+def test_piff_ndf_roundtrip(piff_psf: PiffWrapper) -> None:
+    """Test round-tripping a Piff PSF through an NDF archive."""
+    with RoundtripNdf(piff_psf) as roundtrip:
         pass
-    compare_psf_to_legacy(roundtrip.result, legacy_psf)
+    assert isinstance(roundtrip.result, PiffWrapper)
+    assert roundtrip.result.bounds == piff_psf.bounds
+    assert assert_psfs_equal(roundtrip.result, piff_psf) > 0

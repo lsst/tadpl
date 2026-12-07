@@ -15,9 +15,8 @@ __all__ = ("MaskedImage", "MaskedImageSerializationModel")
 
 import functools
 from collections.abc import Callable, Mapping, Sequence
-from contextlib import ExitStack
 from types import EllipsisType
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import Any, ClassVar
 
 import astropy.io.fits
 import astropy.units
@@ -25,13 +24,11 @@ import astropy.wcs
 import numpy as np
 import pydantic
 
-from lsst.resources import ResourcePath, ResourcePathExpression
-
 from . import fits
 from ._generalized_image import GeneralizedImage
 from ._geom import Box
 from ._image import DEFAULT_PIXEL_FRAME, Image, ImageSerializationModel
-from ._mask import Mask, MaskPlane, MaskSchema, MaskSerializationModel
+from ._mask import Mask, MaskSchema, MaskSerializationModel
 from ._transforms import Frame, SkyProjection, SkyProjectionSerializationModel
 from .describe import DescribeOptions, FieldRole, Report, ReportField
 from .serialization import (
@@ -44,16 +41,6 @@ from .serialization import (
     OutputArchive,
 )
 from .utils import is_none
-
-if TYPE_CHECKING:
-    try:
-        from lsst.afw.image import MaskedImage as LegacyMaskedImage
-    except ImportError:
-        type LegacyMaskedImage = Any  # type: ignore[no-redef]
-    try:
-        from lsst.daf.base import PropertyList
-    except ImportError:
-        type PropertyList = Any  # type: ignore[no-redef]
 
 
 class MaskedImage(GeneralizedImage):
@@ -304,62 +291,6 @@ class MaskedImage(GeneralizedImage):
         """
         return MaskedImageSerializationModel[pointer_type]  # type: ignore
 
-    @staticmethod
-    def from_legacy(
-        legacy: LegacyMaskedImage,
-        *,
-        unit: astropy.units.UnitBase | None = None,
-        plane_map: Mapping[str, MaskPlane] | None = None,
-        sky_projection: SkyProjection[Any] | None = None,
-    ) -> MaskedImage:
-        """Convert from an `lsst.afw.image.MaskedImage` instance.
-
-        Parameters
-        ----------
-        legacy
-            An `lsst.afw.image.MaskedImage` instance that will share image and
-            variance (but not mask) pixel data with the returned object.
-        unit
-            Units of the image.
-        plane_map
-            A mapping from legacy mask plane name to the new plane name and
-            description.  If not provided, the right legacy mask plane will be
-            guessed, but this can depend on which mask planes the legacy
-            mask actually has set.
-        sky_projection
-            Projection from pixels to xky.
-        """
-        return MaskedImage(
-            image=Image.from_legacy(legacy.getImage(), unit, sky_projection=sky_projection),
-            mask=Mask.from_legacy(legacy.getMask(), plane_map, sky_projection=sky_projection),
-            variance=Image.from_legacy(legacy.getVariance(), sky_projection=sky_projection),
-        )
-
-    def to_legacy(
-        self, *, copy: bool | None = None, plane_map: Mapping[str, MaskPlane] | None = None
-    ) -> LegacyMaskedImage:
-        """Convert to an `lsst.afw.image.MaskedImage` instance.
-
-        Parameters
-        ----------
-        copy
-            If `True`, always copy the image and variance pixel data.
-            If `False`, return a view, and raise `TypeError` if the pixel data
-            is read-only (this is not supported by afw).  If `None`, only copy
-            if the pixel data is read-only.  Mask pixel data is always copied.
-        plane_map
-            A mapping from legacy mask plane name to the new plane name and
-            description.
-        """
-        import lsst.afw.image
-
-        return lsst.afw.image.MaskedImage(
-            self.image.to_legacy(copy=copy),
-            mask=self.mask.to_legacy(plane_map),
-            variance=self.variance.to_legacy(copy=copy),
-            dtype=self.image.array.dtype,
-        )
-
     @classmethod
     def from_hdu_list(
         cls,
@@ -428,140 +359,6 @@ class MaskedImage(GeneralizedImage):
         result = cls(image, mask=mask, variance=variance)
         result._opaque_metadata = opaque_metadata
         return result
-
-    @staticmethod
-    def read_legacy(
-        uri: ResourcePathExpression,
-        *,
-        preserve_quantization: bool = False,
-        plane_map: Mapping[str, MaskPlane] | None = None,
-        component: Literal["image", "mask", "variance"] | None = None,
-        fits_wcs_frame: Frame | None = None,
-    ) -> Any:
-        """Read a FITS file written by `lsst.afw.image.MaskedImage.writeFits`.
-
-        Parameters
-        ----------
-        uri
-            URI or file name.
-        preserve_quantization
-            If `True`, ensure that writing the masked image back out again will
-            exactly preserve quantization-compressed pixel values.  This causes
-            the image and variance plane arrays to be marked as read-only and
-            stores the original binary table data for those planes in memory.
-            If the `~tadpl.MaskedImage` is copied, the precompressed
-            pixel values are not transferred to the copy.
-        plane_map
-            A mapping from legacy mask plane name to the new plane name and
-            description.  If not provided, the right legacy mask plane will be
-            guessed, but this can depend on which mask planes the legacy
-            mask actually has set.
-        component
-            A component to read instead of the full image.
-        fits_wcs_frame
-            If not `None` and the HDU containing the image plane has a FITS
-            WCS, attach a `~tadpl.SkyProjection` to the returned masked
-            image by converting that WCS.  When ``component`` is one of
-            ``"image"``, ``"mask"``, or ``"variance"``, a FITS WCS from the
-            component HDU is used instead (all three should have the same WCS).
-        """
-        fs, fspath = ResourcePath(uri).to_fsspec()
-        with fs.open(fspath) as stream, astropy.io.fits.open(stream) as hdu_list:
-            return MaskedImage._read_legacy_hdus(
-                hdu_list,
-                uri,
-                preserve_quantization=preserve_quantization,
-                plane_map=plane_map,
-                component=component,
-                fits_wcs_frame=fits_wcs_frame,
-            )
-
-    @staticmethod
-    def _read_legacy_hdus(
-        hdu_list: astropy.io.fits.HDUList,
-        uri: ResourcePathExpression,
-        *,
-        opaque_metadata: fits.FitsOpaqueMetadata | None = None,
-        preserve_quantization: bool = False,
-        plane_map: Mapping[str, MaskPlane] | None = None,
-        component: Literal["image", "mask", "variance"] | None,
-        fits_wcs_frame: Frame | None = None,
-    ) -> Any:
-        # A caller that passes opaque_metadata has already extracted the
-        # native metadata from the primary header itself.
-        native_metadata: dict[str, Any] | None = None
-        if opaque_metadata is None:
-            opaque_metadata = fits.FitsOpaqueMetadata()
-            native_metadata = opaque_metadata.extract_legacy_primary_header(hdu_list[0].header)
-        image_bintable_hdu: astropy.io.fits.BinTableHDU | None = None
-        variance_bintable_hdu: astropy.io.fits.BinTableHDU | None = None
-        result: Any
-        with ExitStack() as exit_stack:
-            if preserve_quantization:
-                fs, fspath = ResourcePath(uri).to_fsspec()
-                bintable_stream = exit_stack.enter_context(fs.open(fspath))
-                bintable_hdu_list = exit_stack.enter_context(
-                    astropy.io.fits.open(bintable_stream, disable_image_compression=True)
-                )
-                image_bintable_hdu = bintable_hdu_list[1]
-                variance_bintable_hdu = bintable_hdu_list[3]
-            if component is None or component == "image":
-                image = Image._read_legacy_hdu(
-                    hdu_list[1],
-                    opaque_metadata,
-                    preserve_bintable=image_bintable_hdu,
-                    fits_wcs_frame=fits_wcs_frame,
-                )
-                if component == "image":
-                    result = image
-            if component is None or component == "mask":
-                mask = Mask._read_legacy_hdu(
-                    hdu_list[2],
-                    opaque_metadata,
-                    plane_map=plane_map,
-                    fits_wcs_frame=fits_wcs_frame if component is not None else None,
-                )
-                if component == "mask":
-                    result = mask
-            if component is None or component == "variance":
-                variance = Image._read_legacy_hdu(
-                    hdu_list[3],
-                    opaque_metadata,
-                    preserve_bintable=variance_bintable_hdu,
-                    fits_wcs_frame=fits_wcs_frame if component is not None else None,
-                )
-                if component == "variance":
-                    result = variance
-        if component is None:
-            result = MaskedImage(image, mask=mask, variance=variance)
-        result._opaque_metadata = opaque_metadata
-        if native_metadata is not None:
-            result._metadata = native_metadata
-        return result
-
-    def _fill_legacy_metadata(self, legacy_metadata: PropertyList) -> None:
-        """Fill a legacy PropertyList with metadata suitable for an
-        `lsst.afw.image.Exposure` representation of this object.
-        """
-        # We just dump all of the FITS headers and non-FITS metadata into the
-        # legacy metadata component, to make sure we have everything. We dump
-        # the latter into a pair of special cards to be able to full round-trip
-        # them (including case preservation).
-        if self.unit is not None:
-            try:
-                legacy_metadata["BUNIT"] = self.unit.to_string(format="fits")
-            except ValueError:
-                # Write units that astropy doesn't think FITS will accept
-                # anyway; FITS standard says "SHOULD" about using its
-                # recommended units, and coloring outside the lines is better
-                # than lying.
-                legacy_metadata["BUNIT"] = self.unit.to_string()
-        if isinstance(self._opaque_metadata, fits.FitsOpaqueMetadata):
-            header = self._opaque_metadata.headers[fits.ExtensionKey()]
-            legacy_metadata.update(legacy_metadata.from_astropy_header(header))
-        for n, (k, v) in enumerate(self._metadata.items()):
-            legacy_metadata[f"LSST IMAGES KEY {n + 1}"] = k
-            legacy_metadata[f"LSST IMAGES VALUE {n + 1}"] = v
 
 
 class MaskedImageSerializationModel[P: pydantic.BaseModel](ArchiveTree):

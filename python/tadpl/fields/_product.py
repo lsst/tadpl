@@ -27,11 +27,6 @@ from ..serialization import ArchiveTree, InputArchive, InvalidParameterError, Ou
 from ._base import BaseField
 
 if TYPE_CHECKING:
-    try:
-        from lsst.afw.math import ProductBoundedField as LegacyProductBoundedField
-    except ImportError:
-        type LegacyProductBoundedField = Any  # type: ignore[no-redef]
-
     from ._concrete import Field, FieldSerializationModel
 
 
@@ -160,40 +155,6 @@ class ProductField(BaseField):
         type that uses the given pointer type.
         """
         return ProductFieldSerializationModel
-
-    @staticmethod
-    def from_legacy(
-        legacy: LegacyProductBoundedField,
-        unit: astropy.units.UnitBase | None = None,
-        bounds: Bounds | None = None,
-    ) -> ProductField:
-        """Convert from a legacy `lsst.afw.math.ProductBoundedField`.
-
-        Parameters
-        ----------
-        legacy
-            Legacy field to convert.
-        unit
-            The units of the returned field (`lsst.afw.math.BoundedField`
-            objects do not know their units).
-        bounds
-            The bounds of the returned field, if they should be different from
-            the bounding box of ``legacy``.
-        """
-        from ._concrete import field_from_legacy
-
-        legacy_factors = legacy.getFactors()
-        operands = [field_from_legacy(f, bounds=bounds) for f in legacy_factors[:-1]]
-        operands.append(field_from_legacy(legacy_factors[-1], unit=unit, bounds=bounds))
-        return ProductField(operands)
-
-    def to_legacy(self) -> LegacyProductBoundedField:
-        """Convert to a legacy `lsst.afw.math.ProductBoundedField`."""
-        from lsst.afw.math import ProductBoundedField
-
-        # Not all Field types have a to_legacy, since they don't all have an
-        # afw analog.  But we just let that "no method" exception propagate.
-        return ProductBoundedField([operand.to_legacy() for operand in self._operands])
 
 
 class ProductFieldSerializationModel(ArchiveTree):

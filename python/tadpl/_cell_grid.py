@@ -33,14 +33,6 @@ import pydantic
 
 from ._geom import XY, YX, Bounds, Box, SerializableYX
 
-if TYPE_CHECKING:
-    try:
-        from lsst.cell_coadds import UniformGrid as LegacyUniformGrid
-        from lsst.skymap import Index2D as LegacyIndex2D
-    except ImportError:
-        type LegacyUniformGrid = Any  # type: ignore[no-redef]
-        type LegacyIndex2D = Any  # type: ignore[no-redef]
-
 
 @dataclasses.dataclass(frozen=True, order=True)
 class CellIJ:
@@ -65,32 +57,6 @@ class CellIJ:
 
     def __sub__(self, other: CellIJ) -> CellIJ:
         return CellIJ(i=self.i - other.i, j=self.j - other.j)
-
-    @staticmethod
-    def from_legacy(legacy_index: LegacyIndex2D) -> CellIJ:
-        """Convert from a legacy `lsst.skymap.Index2D` instance.
-
-        Parameters
-        ----------
-        legacy_index
-            Legacy `lsst.skymap.Index2D` to convert.
-
-        Notes
-        -----
-        `lsst.skymap.Index2D` is ordered ``(x, y)``, i.e. ``(j, i)``.
-        """
-        return CellIJ(i=legacy_index.y, j=legacy_index.x)
-
-    def to_legacy(self) -> LegacyIndex2D:
-        """Convert to a legacy `lsst.skymap.Index2D` instance.
-
-        Notes
-        -----
-        `lsst.skymap.Index2D` is ordered ``(x, y)``, i.e. ``(j, i)``.
-        """
-        from lsst.skymap import Index2D as LegacyIndex2D
-
-        return LegacyIndex2D(x=self.j, y=self.i)
 
     def as_tuple(self) -> tuple[int, int]:
         """Convert to an (i, j) `tuple`."""
@@ -166,31 +132,6 @@ class CellGrid(pydantic.BaseModel, frozen=True):
                 y=cell.i * self.cell_shape.y + self.bbox.y.start,
                 x=cell.j * self.cell_shape.x + self.bbox.x.start,
             ),
-        )
-
-    @staticmethod
-    def from_legacy(legacy: LegacyUniformGrid) -> CellGrid:
-        """Construct from a legacy `lsst.cell_coadds.UniformGrid` object.
-
-        Parameters
-        ----------
-        legacy
-            Legacy grid to convert.
-        """
-        if legacy.padding:
-            raise ValueError("Only cell grids with no padding are supported.")
-        bbox = Box.from_legacy(legacy.bbox)
-        cell_shape = YX(y=legacy.cell_size.y, x=legacy.cell_size.x)
-        return CellGrid(bbox=bbox, cell_shape=cell_shape)
-
-    def to_legacy(self) -> LegacyUniformGrid:
-        """Convert to a legacy `lsst.cell_coadds.UniformGrid` object."""
-        from lsst.cell_coadds import UniformGrid as LegacyUniformGrid
-
-        return LegacyUniformGrid(
-            self.cell_shape.to_legacy_int_extent(),
-            self.grid_size.to_legacy(),
-            min=self.bbox.min.to_legacy_int_point(),
         )
 
 

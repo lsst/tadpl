@@ -35,12 +35,6 @@ from ..serialization import ArchiveReadError, ArchiveTree, InputArchive, Invalid
 from . import _ast as astshim
 from ._frames import Frame, SerializableFrame, SkyFrame
 
-if TYPE_CHECKING:
-    try:
-        from lsst.afw.geom import TransformPoint2ToPoint2 as LegacyTransform
-    except ImportError:
-        type LegacyTransform = Any  # type: ignore[no-redef]
-
 # These pre-python-3.12 declaration are needed by Sphinx (probably the
 # autodoc-typehints plugin.
 I = TypeVar("I", bound=Frame)  # noqa: E741
@@ -95,8 +89,7 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
     - `then` composes two transforms;
     - `identity` constructs a trivial transform that does nothing;
     - `affine` contructs an affine transform from a 2x2 or 3x3 matrix;
-    - `inverted` returns the inverse of a transform;
-    - `from_legacy` converts an `lsst.afw.geom.Transform` instance.
+    - `inverted` returns the inverse of a transform.
 
     When applied to celestial coordinate systems, ``x=ra`` and ``y=dec``.
     `SkyProjection` provides a more natural interface for pixel-to-sky
@@ -656,45 +649,6 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
         type that uses the given pointer type.
         """
         return TransformSerializationModel[pointer_type]  # type: ignore
-
-    @staticmethod
-    def from_legacy(
-        legacy: LegacyTransform,
-        in_frame: I,
-        out_frame: O,
-        in_bounds: Bounds | None = None,
-        out_bounds: Bounds | None = None,
-    ) -> Transform[I, O]:
-        """Construct a transform from a legacy `lsst.afw.geom.Transform`.
-
-        Parameters
-        ----------
-        legacy : `lsst.afw.geom.Transform`
-            Legacy transform object.
-        in_frame
-            Coordinate frame for input points to the forward transform.
-        out_frame
-            Coordinate frame for output points from the forward transform.
-        in_bounds
-            The region that bounds valid input points.
-        out_bounds
-            The region that bounds valid output points.
-        """
-        return Transform(
-            in_frame,
-            out_frame,
-            legacy.getMapping(),
-            in_bounds=in_bounds,
-            out_bounds=out_bounds,
-        )
-
-    def to_legacy(self) -> LegacyTransform:
-        """Convert to a legacy `lsst.afw.geom.TransformPoint2ToPoint2`
-        instance.
-        """
-        from lsst.afw.geom import TransformPoint2ToPoint2 as LegacyTransform
-
-        return LegacyTransform(self._ast_mapping, False)
 
     def _get_ast_frame_set(self) -> Any:
         ast_frame_set = astshim.FrameSet(_make_ast_frame(self._in_frame))

@@ -35,13 +35,6 @@ from . import _ast as astshim
 from ._frames import Frame, SkyFrame
 from ._transform import Transform, TransformSerializationModel, _ast_apply
 
-if TYPE_CHECKING:
-    try:
-        from lsst.afw.geom import SkyWcs as LegacySkyWcs
-    except ImportError:
-        type LegacySkyWcs = Any  # type: ignore[no-redef]
-
-
 # This pre-python-3.12 declaration is needed by Sphinx (probably the
 # autodoc-typehints plugin.
 F = TypeVar("F", bound=Frame)
@@ -705,59 +698,6 @@ class SkyProjection[F: Frame](DescribableMixin):
         type that uses the given pointer type.
         """
         return SkyProjectionSerializationModel[pointer_type]  # type: ignore
-
-    @staticmethod
-    def from_legacy(
-        sky_wcs: LegacySkyWcs, pixel_frame: F, pixel_bounds: Bounds | None = None
-    ) -> SkyProjection[F]:
-        """Construct a transform from a legacy `lsst.afw.geom.SkyWcs`.
-
-        Parameters
-        ----------
-        sky_wcs : `lsst.afw.geom.SkyWcs`
-            Legacy WCS object.
-        pixel_frame
-            Coordinate frame for the pixel grid.
-        pixel_bounds
-            The region that bounds valid pixels for this transform.
-        """
-        fits_approximation: Transform[F, SkyFrame] | None = None
-        if (legacy_fits_approximation := sky_wcs.getFitsApproximation()) is not None:
-            fits_approximation = Transform(
-                pixel_frame,
-                SkyFrame.ICRS,
-                legacy_fits_approximation.getFrameDict(),
-                pixel_bounds,
-            )
-        return SkyProjection(
-            Transform(pixel_frame, SkyFrame.ICRS, sky_wcs.getFrameDict(), pixel_bounds),
-            fits_approximation=fits_approximation,
-        )
-
-    def to_legacy(self) -> LegacySkyWcs:
-        """Convert to a legacy `lsst.afw.geom.SkyWcs` instance."""
-        from lsst.afw.geom import SkyWcs as LegacySkyWcs
-
-        try:
-            ast_mapping = astshim.FrameDict(self._pixel_to_sky._ast_mapping)
-        except TypeError as err:
-            err.add_note(
-                "Only Projections created by from_legacy and from_fits_wcs "
-                "are guaranteed to be convertible to SkyWcs."
-            )
-            raise
-        # SkyWcs requires the pixel frame's domain to be PIXELS, while AST
-        # (and hence NDF and from_fits_wcs) uses PIXEL, so rename it in the
-        # FrameDict (a deep copy, so this projection itself is unchanged).
-        if ast_mapping.hasDomain("PIXEL") and not ast_mapping.hasDomain("PIXELS"):
-            saved_current = ast_mapping.current
-            ast_mapping.setCurrent("PIXEL")
-            ast_mapping.setDomain("PIXELS")
-            ast_mapping.current = saved_current
-        legacy_wcs = LegacySkyWcs(ast_mapping)
-        if self.fits_approximation is not None:
-            legacy_wcs = legacy_wcs.copyWithFitsApproximation(self.fits_approximation.to_legacy())
-        return legacy_wcs
 
 
 class SkyProjectionAstropyView(BaseLowLevelWCS, HighLevelWCSMixin):

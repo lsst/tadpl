@@ -14,7 +14,6 @@ from __future__ import annotations
 __all__ = ("PointSpreadFunction",)
 
 from abc import ABC, abstractmethod
-from typing import Any
 
 from .._geom import Bounds, Box
 from .._image import Image
@@ -95,44 +94,6 @@ class PointSpreadFunction(DescribableMixin, ABC):
         """
         raise NotImplementedError()
 
-    @classmethod
-    def from_legacy(cls, legacy_psf: Any, bounds: Bounds) -> PointSpreadFunction:
-        """Make a PSF object from a legacy `lsst.afw.detection.Psf` instance.
-
-        Parameters
-        ----------
-        legacy_psf
-            Legacy PSF object.
-        bounds
-            The region where this PSF model is valid.
-
-        Returns
-        -------
-        `~tadpl.psfs.PointSpreadFunction`
-            The converted PSF object.
-
-        Notes
-        -----
-        This base class method is a factory dispatch function that
-        automatically selects the right
-        `~tadpl.psfs.PointSpreadFunction` subclass to use.  When that is
-        already known, a subclass `from_legacy` method can be called instead.
-        """
-        from lsst.afw.detection import GaussianPsf
-        from lsst.meas.extensions.piff.piffPsf import PiffPsf
-
-        match legacy_psf:
-            case PiffPsf():
-                from ._piff import PiffWrapper
-
-                return PiffWrapper.from_legacy(legacy_psf, bounds)
-            case GaussianPsf():
-                from ._gaussian import GaussianPointSpreadFunction
-
-                return GaussianPointSpreadFunction.from_legacy(legacy_psf, bounds)
-            case _:
-                raise TypeError(f"{type(legacy_psf).__name__!r} is not a recognized legacy PSF type.")
-
     def _describe(self, options: DescribeOptions = DescribeOptions(), /) -> Report:
         """Return a `Report` describing this PSF.
 
@@ -149,7 +110,3 @@ class PointSpreadFunction(DescribableMixin, ABC):
                 ReportField(label="kernel_bbox", value=self.kernel_bbox, role=FieldRole.DERIVED),
             ],
         )
-
-    def to_legacy(self) -> Any:
-        """Convert to a legacy `lsst.afw.detection.Psf`, if possible."""
-        raise NotImplementedError("This PSF does not support conversion to lsst.afw.detection.Psf.")

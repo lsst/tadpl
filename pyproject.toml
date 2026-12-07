@@ -31,7 +31,6 @@ dependencies = [
     "rich >= 13",
     "scipy >= 1.13",
     "lsst-resources",
-    "astro-metadata-translator >=30.2026.900",
     "starlink-pyast >=4.0.0",
     "shapely >= 2.1",
 ]
