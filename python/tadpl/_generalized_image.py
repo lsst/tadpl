@@ -379,13 +379,13 @@ class GeneralizedImage(DescribableMixin, ABC):
 
         Returns
         -------
-        Box
+        `~tadpl.Box`
             Bounding box enclosing the circle in this image's pixel
             coordinates.
 
         Raises
         ------
-        NotContainedError
+        `~tadpl.NotContainedError`
             Raised if the requested region is entirely off the image or if
             any part of the region is off the image and clipping is `False`.
         ValueError

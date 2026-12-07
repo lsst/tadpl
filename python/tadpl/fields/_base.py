@@ -48,7 +48,9 @@ class BaseField(DescribableMixin, ABC):
     @property
     @abstractmethod
     def bounds(self) -> Bounds:
-        """The region over which this field can be evaluated (`.Bounds`)."""
+        """The region over which this field can be evaluated
+        (`~tadpl.Bounds`).
+        """
         raise NotImplementedError()
 
     @property

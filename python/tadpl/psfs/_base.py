@@ -48,7 +48,7 @@ class PointSpreadFunction(DescribableMixin, ABC):
 
         Returns
         -------
-        Image
+        `~tadpl.Image`
             An image of the PSF, centered on the center of the center pixel,
             which is defined to be ``(0, 0)`` by the image's origin.
         """
@@ -68,7 +68,7 @@ class PointSpreadFunction(DescribableMixin, ABC):
 
         Returns
         -------
-        Image
+        `~tadpl.Image`
             An image of the PSF, centered on the given coordinates, just like
             the postage stamp of a star would be.
         """
@@ -88,7 +88,7 @@ class PointSpreadFunction(DescribableMixin, ABC):
 
         Returns
         -------
-        Box
+        `~tadpl.Box`
             The bounding box of the image that would be returned by
             `compute_stellar_image` at the given point.
         """

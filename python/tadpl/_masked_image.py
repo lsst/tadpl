@@ -406,7 +406,8 @@ class MaskedImageSerializationModel[P: pydantic.BaseModel](ArchiveTree):
             Bounding box of a subimage to read instead.
         **kwargs
             Unsupported keyword arguments are accepted only to provide better
-            error messages (raising `serialization.InvalidParameterError`).
+            error messages (raising
+            `~tadpl.serialization.InvalidParameterError`).
         """
         if kwargs:
             raise InvalidParameterError(f"Unrecognized parameters for MaskedImage: {set(kwargs.keys())}.")
