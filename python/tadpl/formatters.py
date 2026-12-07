@@ -23,11 +23,13 @@ from __future__ import annotations
 __all__ = ("GenericFormatter",)
 
 import copy
+import functools
 import hashlib
+import importlib.metadata
 import json as _stdlib_json  # disambiguates from .json subpackage
 import threading
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, ClassVar, NamedTuple
 
 import astropy.io.fits
@@ -52,6 +54,31 @@ class _TreeCache(NamedTuple):
 
 
 _DETACHED_ARCHIVE = ser.DetachedArchive()
+
+_PARAMETER_COERCER_ENTRY_POINT_GROUP = "tadpl.parameter_coercers"
+"""Entry point group for functions that convert the value of a read
+parameter to the type this package expects.
+
+An entry point is named after the parameter it handles.  It loads a callable
+that takes the value given by the caller and returns the converted value, or
+`NotImplemented` if the value is not of a type it knows how to convert.
+"""
+
+_PARAMETER_TYPES: dict[str, type] = {"bbox": Box}
+"""The type expected for each read parameter whose value may be converted."""
+
+
+@functools.cache
+def _load_parameter_coercers(name: str) -> tuple[Callable[[Any], Any], ...]:
+    """Return the functions registered to convert the read parameter with
+    the given name.
+    """
+    return tuple(
+        entry_point.load()
+        for entry_point in importlib.metadata.entry_points(
+            group=_PARAMETER_COERCER_ENTRY_POINT_GROUP, name=name
+        )
+    )
 
 
 class GenericFormatter(FormatterV2):
@@ -371,7 +398,7 @@ class GenericFormatter(FormatterV2):
         # General purpose reader that can be called with both local and remote
         # file. The URI and local file readers are distinct to allow decisions
         # to be made regarding caching.
-        kwargs = self._coerce_legacy_bboxes(self.file_descriptor.parameters or {})
+        kwargs = self._coerce_parameters(self.file_descriptor.parameters or {})
         write_storage_class = self.file_descriptor.storageClass
         pytype: type[Any] = write_storage_class.pytype
         all_components = write_storage_class.allComponents()
@@ -426,13 +453,37 @@ class GenericFormatter(FormatterV2):
         return self._read_from_resource_path(path, component)
 
     @staticmethod
-    def _coerce_legacy_bboxes(parameters: dict[str, Any]) -> dict[str, Any]:
-        """Modify a parameters dictionary in place by calling
-        `.Box.from_legacy` on the values associated with any 'bbox' keys that
-        are not already `.Box` instances.
+    def _coerce_parameters(parameters: dict[str, Any]) -> dict[str, Any]:
+        """Modify a parameters dictionary in place by converting any value
+        that is not of the type expected for its parameter.
+
+        The conversions are done by the functions registered in the
+        ``tadpl.parameter_coercers`` entry point group, so that a caller can
+        pass, for example, the bounding box type of another package as
+        ``bbox``.
+
+        Raises
+        ------
+        TypeError
+            Raised if no registered function converts a value to the
+            expected type.
         """
-        for k, v in parameters.items():
-            if k == "bbox" and not isinstance(v, Box):
-                v = Box.from_legacy(v)
-                parameters[k] = v
+        for name, value in parameters.items():
+            expected = _PARAMETER_TYPES.get(name)
+            if expected is None or isinstance(value, expected):
+                continue
+            for coercer in _load_parameter_coercers(name):
+                if (converted := coercer(value)) is not NotImplemented:
+                    break
+            else:
+                raise TypeError(
+                    f"Read parameter {name!r} must be a {expected.__name__}; "
+                    f"nothing is registered to convert a {type(value).__name__}."
+                )
+            if not isinstance(converted, expected):
+                raise TypeError(
+                    f"Read parameter {name!r} must be a {expected.__name__}; "
+                    f"converting a {type(value).__name__} gave a {type(converted).__name__}."
+                )
+            parameters[name] = converted
         return parameters
