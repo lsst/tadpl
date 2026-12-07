@@ -3,5 +3,5 @@
   "min_read_version": 1,
   "kept": "exemplar",
   "added": 7,
-  "schema_url": "https://images.lsst.io/schemas/projection_test-1.1.0"
+  "schema_url": "https://tadpl.lsst.io/schemas/projection_test-1.1.0"
 }

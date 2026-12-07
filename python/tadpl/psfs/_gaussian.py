@@ -145,6 +145,7 @@ class GaussianPSFSerializationModel(serialization.ArchiveTree):
     SCHEMA_NAME: ClassVar[str] = "gaussian_psf"
     SCHEMA_VERSION: ClassVar[str] = "1.0.0"
     MIN_READ_VERSION: ClassVar[int] = 1
+    SCHEMA_URL_BASE: ClassVar[str] = "https://images.lsst.io/schemas"
     PUBLIC_TYPE: ClassVar[type] = GaussianPointSpreadFunction
 
     sigma: float = pydantic.Field(

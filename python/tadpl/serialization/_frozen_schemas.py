@@ -13,7 +13,7 @@
 Every `~tadpl.serialization.ArchiveTree` subclass has a canonical JSON
 Schema derived from its pydantic model.  These are written to git-committed
 ``schemas/`` files so the published schema at
-``https://images.lsst.io/schemas/{name}-{version}`` is a stable artifact
+``{SCHEMA_URL_BASE}/{name}-{version}`` is a stable artifact
 rather than whatever the code currently produces, and so superseded versions
 remain available after the models move on.
 """

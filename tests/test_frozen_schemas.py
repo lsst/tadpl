@@ -204,7 +204,7 @@ def test_dumped_schema_ids_match_declaring_class() -> None:
     """
     for cls in available_schema_classes():
         schema = dump_schema(cls)
-        expected = f"https://images.lsst.io/schemas/{cls.SCHEMA_NAME}-{cls.SCHEMA_VERSION}"
+        expected = f"{cls.SCHEMA_URL_BASE}/{cls.SCHEMA_NAME}-{cls.SCHEMA_VERSION}"
         assert schema["$id"] == expected, cls.SCHEMA_NAME
         assert schema["title"] == cls.SCHEMA_NAME
 

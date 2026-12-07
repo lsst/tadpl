@@ -161,5 +161,5 @@
     },
     "schema_url": "https://images.lsst.io/schemas/sky_projection-1.0.0"
   },
-  "schema_url": "https://images.lsst.io/schemas/color_image-1.0.0.dev0"
+  "schema_url": "https://tadpl.lsst.io/schemas/color_image-1.0.0.dev0"
 }

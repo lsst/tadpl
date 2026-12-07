@@ -18,7 +18,7 @@ autodoc_pydantic_settings_show_json = False
 autodoc_pydantic_model_show_json = False
 
 # Generate one page per frozen JSON schema so that the canonical schema URLs
-# (https://images.lsst.io/schemas/{name}-{version}) resolve, and stage the raw
+# (https://tadpl.lsst.io/schemas/{name}-{version}) resolve, and stage the raw
 # JSON files for publication alongside the pages.
 _doc_dir = Path(__file__).parent
 generate_schema_docs(

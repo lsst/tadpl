@@ -2,5 +2,5 @@
   "schema_version": "2.0.0",
   "min_read_version": 2,
   "renamed": "exemplar",
-  "schema_url": "https://images.lsst.io/schemas/migration_test-2.0.0"
+  "schema_url": "https://tadpl.lsst.io/schemas/migration_test-2.0.0"
 }

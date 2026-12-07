@@ -178,7 +178,7 @@ def test_constructed_versions_match_classvars() -> None:
         dumped = instance.model_dump()
         assert dumped["schema_version"] == "3.2.0"
         assert dumped["min_read_version"] == 2
-        assert dumped["schema_url"] == "https://images.lsst.io/schemas/dummy_bumped-3.2.0"
+        assert dumped["schema_url"] == "https://tadpl.lsst.io/schemas/dummy_bumped-3.2.0"
 
 
 def test_model_construct_keeps_explicit_versions() -> None:
@@ -191,14 +191,14 @@ def test_model_construct_keeps_explicit_versions() -> None:
 def test_schema_url_is_computed() -> None:
     """Verify schema_url is computed from SCHEMA_NAME and SCHEMA_VERSION."""
     instance = _DummyArchiveTree()
-    assert instance.schema_url == "https://images.lsst.io/schemas/dummy-1.0.0"
+    assert instance.schema_url == "https://tadpl.lsst.io/schemas/dummy-1.0.0"
 
 
 def test_schema_url_appears_in_dump() -> None:
     """Verify schema_url, schema_version, and min_read_version are in dumps."""
     instance = _DummyArchiveTree()
     dumped = instance.model_dump()
-    assert dumped["schema_url"] == "https://images.lsst.io/schemas/dummy-1.0.0"
+    assert dumped["schema_url"] == "https://tadpl.lsst.io/schemas/dummy-1.0.0"
     assert dumped["schema_version"] == "1.0.0"
     assert dumped["min_read_version"] == 1
 
@@ -209,7 +209,7 @@ def test_schema_url_ignored_in_input() -> None:
     instance = _DummyArchiveTree.model_validate(
         {"schema_url": "https://example.com/wrong", "schema_version": "1.0.0", "min_read_version": 1}
     )
-    assert instance.schema_url == "https://images.lsst.io/schemas/dummy-1.0.0"
+    assert instance.schema_url == "https://tadpl.lsst.io/schemas/dummy-1.0.0"
 
 
 def test_normalises_to_in_code_values() -> None:

@@ -61,13 +61,17 @@ type MetadataValue = (
     pydantic.StrictInt | pydantic.StrictFloat | pydantic.StrictStr | pydantic.StrictBool | None
 )
 
-SCHEMA_URL_BASE = "https://images.lsst.io/schemas"
+SCHEMA_URL_BASE = "https://tadpl.lsst.io/schemas"
 """Base for the schema URLs of this package's own schemas, used as
 ``{SCHEMA_URL_BASE}/{name}-{version}``.
 
 External packages providing their own schemas override
 `~tadpl.serialization.ArchiveTree.SCHEMA_URL_BASE` instead, so their
 schema URLs are minted under a site they control.
+
+A schema of this package that was published under a different site keeps
+that site as its base until its version changes, because the URL of a
+published schema version never changes.
 """
 
 _ARCHIVE_READ_CONTEXT = object()
@@ -114,7 +118,7 @@ class ArchiveTree(
 
     External packages providing their own schemas should override this (once,
     on a shared intermediate base class) so their schema URLs are minted
-    under a documentation site they control rather than images.lsst.io."""
+    under a documentation site they control rather than this package's."""
 
     PUBLIC_TYPE: ClassVar[type]
     """In-memory Python type produced by this tree's ``deserialize`` (e.g.

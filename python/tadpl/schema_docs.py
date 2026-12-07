@@ -13,7 +13,7 @@
 Called from ``doc/conf.py`` at the start of every documentation build.  Each
 frozen ``schemas/{name}/{name}-{version}.json`` file becomes a page at
 ``doc/schemas/{name}-{version}/index.rst`` so that the canonical schema URL
-``https://images.lsst.io/schemas/{name}-{version}`` resolves (LSST the Docs
+``{SCHEMA_URL_BASE}/{name}-{version}`` resolves (LSST the Docs
 redirects extensionless directory paths to their ``index.html``), and the raw
 JSON is staged for publication alongside it via ``html_extra_path``.
 """
