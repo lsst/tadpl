@@ -1,6 +1,5 @@
+setupRequired(daf_butler)
 setupRequired(resources)
-
-setupOptional(daf_butler)
 
 envPrepend(PYTHONPATH, ${PRODUCT_DIR}/python)
 envPrepend(PATH, ${PRODUCT_DIR}/bin)

@@ -17,10 +17,11 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from functools import cached_property
 from types import EllipsisType
-from typing import TYPE_CHECKING, Any, Self, TypeVar
+from typing import Any, Self, TypeVar
 
 import astropy.wcs
 
+from lsst.daf.butler import DatasetProvenance, SerializedDatasetRef
 from lsst.resources import ResourcePathExpression
 
 from ._geom import YX, Box, NoOverlapError, NotContainedError
@@ -36,10 +37,6 @@ from .serialization import (
     read_archive,
     write_archive,
 )
-
-if TYPE_CHECKING:
-    from lsst.daf.butler import DatasetProvenance, SerializedDatasetRef
-
 
 T = TypeVar("T", bound="GeneralizedImage")  # for sphinx
 
@@ -293,12 +290,7 @@ class GeneralizedImage(DescribableMixin, ABC):
         """
         if self._butler_info is None:
             return None
-        from lsst.daf.butler import SerializedDatasetRef
-
-        # Guard against the unlikely case where the dataset was deserialized as
-        # Any because `lsst.daf.butler` couldn't be imported before, but can be
-        # imported now (*anything* can happen in Jupyter).
-        return SerializedDatasetRef.model_validate(self._butler_info.dataset)
+        return self._butler_info.dataset
 
     @property
     def butler_provenance(self) -> DatasetProvenance | None:
@@ -307,13 +299,7 @@ class GeneralizedImage(DescribableMixin, ABC):
         """
         if self._butler_info is None:
             return None
-
-        # Guard against the unlikely case where the provenance was deserialized
-        # as Any because `lsst.daf.butler` couldn't be imported before, but can
-        # be imported now (*anything* can happen in Jupyter).
-        from lsst.daf.butler import DatasetProvenance
-
-        return DatasetProvenance.model_validate(self._butler_info.provenance)
+        return self._butler_info.provenance
 
     def _transfer_metadata[T: GeneralizedImage](
         self, new: T, copy: bool = False, bbox: Box | None = None

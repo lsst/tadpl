@@ -15,18 +15,9 @@ import numpy as np
 import pytest
 
 from tadpl import Box, GeneralFrame, Image, MaskedImage, MaskPlane, MaskSchema
+from tadpl.formatters import GenericFormatter, _TreeCache
 from tadpl.serialization import open_archive
 from tadpl.tests import TemporaryButler, make_random_sky_projection
-
-try:
-    # The formatter module requires lsst.daf.butler.
-    from tadpl.formatters import GenericFormatter, _TreeCache
-
-    HAVE_BUTLER = True
-except ImportError:
-    HAVE_BUTLER = False
-
-skip_no_butler = pytest.mark.skipif(not HAVE_BUTLER, reason="lsst.daf.butler could not be imported.")
 
 
 def _count_ser_opens():
@@ -53,7 +44,6 @@ def masked_image() -> MaskedImage:
     )
 
 
-@skip_no_butler
 def test_free_component_reads_share_one_open(masked_image: MaskedImage) -> None:
     """Verify multiple free component reads share a single
     serialization.open_archive call.
@@ -73,7 +63,6 @@ def test_free_component_reads_share_one_open(masked_image: MaskedImage) -> None:
     _reset_cache()
 
 
-@skip_no_butler
 def test_cached_components_are_independent(masked_image: MaskedImage) -> None:
     """Verify repeated component reads return equal but independent objects."""
     with TemporaryButler(masked_image="MaskedImageV2") as helper:
@@ -87,7 +76,6 @@ def test_cached_components_are_independent(masked_image: MaskedImage) -> None:
     _reset_cache()
 
 
-@skip_no_butler
 def test_pixel_component_falls_back_to_file(masked_image: MaskedImage) -> None:
     """Verify pixel component reads bypass the cache and re-open the file."""
     with TemporaryButler(masked_image="MaskedImageV2") as helper:
@@ -102,7 +90,6 @@ def test_pixel_component_falls_back_to_file(masked_image: MaskedImage) -> None:
     _reset_cache()
 
 
-@skip_no_butler
 def test_parameterized_read_bypasses_cache(masked_image: MaskedImage) -> None:
     """Verify a parameterized (bbox) component read bypasses the cache."""
     with TemporaryButler(masked_image="MaskedImageV2") as helper:
@@ -121,7 +108,6 @@ def test_parameterized_read_bypasses_cache(masked_image: MaskedImage) -> None:
     _reset_cache()
 
 
-@skip_no_butler
 def test_full_read_populates_cache(masked_image: MaskedImage) -> None:
     """Verify a full object read populates the cache for subsequent component
     reads.
@@ -136,7 +122,6 @@ def test_full_read_populates_cache(masked_image: MaskedImage) -> None:
     _reset_cache()
 
 
-@skip_no_butler
 def test_cache_invalidated_across_datasets(masked_image: MaskedImage) -> None:
     """Verify the cache is invalidated when switching between dataset
     references.
