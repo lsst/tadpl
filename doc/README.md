@@ -18,4 +18,4 @@ If necessary, you can also clean the built documentation and intermediate produc
 package-docs clean
 ```
 
-GitHub Actions builds the documentation and deploys it to an appropriate edition on LSST the Docs. See https://tadpl.lsst.io/v for available editions.
+GitHub Actions builds the documentation and deploys it to an appropriate edition on Docverse. See https://tadpl.lsst.io/v for available editions.
