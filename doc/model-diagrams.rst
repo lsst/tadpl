@@ -1,12 +1,12 @@
-.. py:currentmodule:: lsst.images
+.. py:currentmodule:: tadpl
 
-.. _lsst.images-model-diagrams:
+.. _tadpl-model-diagrams:
 
 ###############
 Model diagrams
 ###############
 
-The `lsst-images-admin diagram <admin-cli.html#lsst-images-admin-diagram>`__ subcommand renders the composition layout of an ``lsst.images`` serialization model: which model nests which sub-models, where unions branch, and which fields are lists or mappings.
+The `tadpl-admin diagram <admin-cli.html#tadpl-admin-diagram>`__ subcommand renders the composition layout of a ``tadpl`` serialization model: which model nests which sub-models, where unions branch, and which fields are lists or mappings.
 It is useful for documentation, for presentations, and for understanding an unfamiliar data product.
 
 The diagram describes the Python/Pydantic composition of a model, not the on-disk byte layout of any particular container.
@@ -19,9 +19,9 @@ Three output formats are available via ``--format`` (default ``mermaid``): ``mer
 
 .. code-block:: bash
 
-   lsst-images-admin diagram visit-image                       # Mermaid (default)
-   lsst-images-admin diagram cell-coadd --format dot | dot -Tsvg -o coadd.svg
-   lsst-images-admin diagram image --format tree
+   tadpl-admin diagram visit-image                       # Mermaid (default)
+   tadpl-admin diagram cell-coadd --format dot | dot -Tsvg -o coadd.svg
+   tadpl-admin diagram image --format tree
 
 Output is plain text written to standard output (or to ``--output PATH``); the subcommand never invokes a renderer itself.
 List the schema names that can be diagrammed with ``--list``.
@@ -55,7 +55,7 @@ Controlling detail
 
 Serialization-plumbing helpers that carry array or table payloads (``ArrayReferenceModel``, ``InlineArrayModel``, ``TableModel`` and similar) are collapsed to leaves by default, because their internals are uninteresting for a layout view.
 There are many options to control whether fields or types are hidden or shown and whether a type should be collapsed.
-The `full set of options are described on the CLI page <admin.html#lsst-images-admin-diagram>`__.
+The `full set of options are described on the CLI page <admin.html#tadpl-admin-diagram>`__.
 
 ``--collapse`` and ``--expand`` match by name (the unparameterized class name), matching either the public or the serialization name, so ``--collapse Image`` and ``--collapse ImageSerializationModel`` are equivalent; ``--hide-field`` matches the field name.
 
@@ -70,7 +70,7 @@ A ``VisitImage`` whose abstract diagram shows the PSF as ``Piff | PSFEx | Gaussi
 
 .. code-block:: bash
 
-   lsst-images-admin diagram --from-file visit_image.json --format tree
+   tadpl-admin diagram --from-file visit_image.json --format tree
 
 .. code-block:: text
 
@@ -90,7 +90,7 @@ Here is an example diagram made from a Data Preview 2 visit image from the comma
 
 .. code-block:: bash
 
-   lsst-images-admin diagram --from-file dp2-visit.fits --hide-field data --collapse ButlerInfo --collapse Transform --hide-type TableModel --format mermaid --collapse Amplifier --collapse DetectorAttributes
+   tadpl-admin diagram --from-file dp2-visit.fits --hide-field data --collapse ButlerInfo --collapse Transform --hide-type TableModel --format mermaid --collapse Amplifier --collapse DetectorAttributes
 
 .. mermaid::
 
@@ -161,15 +161,15 @@ Here is an example diagram made from a Data Preview 2 visit image from the comma
 Programmatic use
 ================
 
-The subcommand is a thin wrapper around `lsst.images.diagram`, which the documentation build and other tooling can call directly.
-`~lsst.images.diagram.build_graph` walks a model class, `~lsst.images.diagram.graph_from_file` walks a file, and `~lsst.images.diagram.render` serializes the resulting graph to one of the three formats.
-`~lsst.images.diagram.make_policy` builds the policy; the library defaults to the full, literal view (serialization names, scalar fields included), so pass options such as ``make_policy(public_names=True, include_attributes=False)`` for the curated view the subcommand shows by default.
+The subcommand is a thin wrapper around `tadpl.diagram`, which the documentation build and other tooling can call directly.
+`~tadpl.diagram.build_graph` walks a model class, `~tadpl.diagram.graph_from_file` walks a file, and `~tadpl.diagram.render` serializes the resulting graph to one of the three formats.
+`~tadpl.diagram.make_policy` builds the policy; the library defaults to the full, literal view (serialization names, scalar fields included), so pass options such as ``make_policy(public_names=True, include_attributes=False)`` for the curated view the subcommand shows by default.
 
 .. code-block:: python
 
-   from lsst.images import VisitImageSerializationModel
-   from lsst.images.serialization._asdf_utils import ArrayReferenceModel
-   from lsst.images.diagram import build_graph, render
+   from tadpl import VisitImageSerializationModel
+   from tadpl.serialization._asdf_utils import ArrayReferenceModel
+   from tadpl.diagram import build_graph, render
 
    graph = build_graph(VisitImageSerializationModel[ArrayReferenceModel])
    print(render(graph, "mermaid"))

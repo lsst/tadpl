@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -15,7 +15,7 @@ schema is finalized during a release, so a test that named a real one would
 stop exercising the path it claims.  This double is never finalized.
 
 It is defined in the test tree, so ``available_schema_classes`` never returns
-it for ``lsst.images``: it is never frozen, published, or part of shipped
+it for ``tadpl``: it is never frozen, published, or part of shipped
 data.  Tests reach it by passing this module as the CLI's ``--package``, which
 selects this schema and no other.
 
@@ -31,7 +31,7 @@ from typing import Any, ClassVar
 
 import pydantic
 
-from lsst.images.serialization import ArchiveTree, InputArchive
+from tadpl.serialization import ArchiveTree, InputArchive
 
 
 class CliFixtureDouble(ArchiveTree):

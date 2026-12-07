@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -55,15 +55,15 @@ Per top-level type the subset rule is:
                150x150 planes per cell and produce multi-megabyte JSON,
                which defeats the purpose of a fixture.
 
-Run interactively; the input must be a native ``lsst.images`` archive, so
+Run interactively; the input must be a native ``tadpl`` archive, so
 legacy files under ``$TESTDATA_IMAGES_DIR`` are must be converted first::
 
-    lsst-images-admin convert \
+    tadpl-admin convert \
         "$TESTDATA_IMAGES_DIR/dp2/legacy/deep_coadd_cell_predetection.fits" \
         native_cell_coadd.fits --type cell_coadd \
         --skymap "$TESTDATA_IMAGES_DIR/dp2/legacy/skyMap.pickle"
     python -c "
-    from lsst.images.tests._minify_for_fixtures import minify
+    from tadpl.tests._minify_for_fixtures import minify
     schemas = 'tests/data/schemas'
     minify(
         'native_cell_coadd.fits',
@@ -73,14 +73,14 @@ legacy files under ``$TESTDATA_IMAGES_DIR`` are must be converted first::
     minify('dp2.fits', f'{schemas}/visit_image/visit_image-1.0.0.dev-dp2.json')
     "
 
-Fixtures must then be put in canonical form.  ``lsst-images-admin fixtures
+Fixtures must then be put in canonical form.  ``tadpl-admin fixtures
 refresh`` does that for a fixture at a development version, but refuses to
 rewrite one at a finalized version such as ``cell_coadd`` 1.0.0, which has
 to be canonicalized directly::
 
     python -c "
     from pathlib import Path
-    from lsst.images.tests import (
+    from tadpl.tests import (
         canonical_fixture_text, iter_schema_fixtures, read_fixture_tree,
     )
     for fixture in iter_schema_fixtures(Path('tests/data/schemas')):

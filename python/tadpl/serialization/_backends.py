@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -148,7 +148,7 @@ class Backend:
 
     Bundles the backend's free ``write`` function and its `InputArchive`
     subclass.  Reading goes through the generic ``open`` / ``read`` in
-    `lsst.images.serialization`, which use the `InputArchive`'s
+    `tadpl.serialization`, which use the `InputArchive`'s
     ``get_basic_info`` and ``open_tree``.
     """
 

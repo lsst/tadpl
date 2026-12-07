@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -42,7 +42,7 @@ def _link_map(schema: dict[str, Any], available_stems: set[str]) -> dict[str, st
     """Map ``$defs`` keys to rst cross-references for definitions that are
     themselves published schemas.
 
-    Nested `~lsst.images.serialization.ArchiveTree` models carry their
+    Nested `~tadpl.serialization.ArchiveTree` models carry their
     canonical URL in the ``x-lsst-schema-url`` key of their ``$defs`` entry
     (``$id`` would start a new resolution scope), so a composite schema's
     page can hyperlink directly to its sub-schemas (e.g. ``visit_image`` →
@@ -319,9 +319,9 @@ def generate_schema_docs(schema_dir: Path, page_dir: Path, extra_dir: Path) -> N
         "Schemas",
         "#######",
         "",
-        "JSON schemas for the ``lsst.images`` serialization data models.",
+        "JSON schemas for the ``tadpl`` serialization data models.",
         "Each schema's page lists its published versions; every version page links the raw JSON schema.",
-        "See :ref:`lsst.images-schema-versioning` for the versioning rules.",
+        "See :ref:`tadpl-schema-versioning` for the versioning rules.",
         "",
         ".. toctree::",
         "   :maxdepth: 1",

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -18,11 +18,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image
-from lsst.images.describe import DescribableMixin, Report
-from lsst.images.psfs import GaussianPointSpreadFunction, PiffWrapper, PointSpreadFunction, PSFExWrapper
-from lsst.images.psfs._piff import PiffObjectModel, _ArchivePiffReader, _ArchivePiffWriter
-from lsst.images.tests import (
+from tadpl import Box, Image
+from tadpl.describe import DescribableMixin, Report
+from tadpl.psfs import GaussianPointSpreadFunction, PiffWrapper, PointSpreadFunction, PSFExWrapper
+from tadpl.psfs._piff import PiffObjectModel, _ArchivePiffReader, _ArchivePiffWriter
+from tadpl.tests import (
     RoundtripFits,
     RoundtripJson,
     RoundtripNdf,

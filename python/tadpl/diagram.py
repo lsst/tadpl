@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -424,7 +424,7 @@ def build_instance_graph(instance: pydantic.BaseModel, policy: Policy | None = N
 
 
 def graph_from_file(path: str, policy: Policy | None = None) -> Graph:
-    """Build an instance `Graph` from a serialized ``lsst.images`` file.
+    """Build an instance `Graph` from a serialized ``tadpl`` file.
 
     Reads only the on-disk reference tree (pointers, not pixel data), so this
     is cheap even for large images.
@@ -432,7 +432,7 @@ def graph_from_file(path: str, policy: Policy | None = None) -> Graph:
     Parameters
     ----------
     path
-        Path to the serialized ``lsst.images`` file.
+        Path to the serialized ``tadpl`` file.
     policy
         Policy controlling leaf collapsing, hidden fields, and labels; a
         default `Policy` is used when `None`.

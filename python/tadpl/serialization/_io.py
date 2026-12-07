@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -45,24 +45,24 @@ enforced when the selected tree's ``model_validate*`` runs, via
 ``min_read_version``.
 """
 
-_SCHEMA_ENTRY_POINT_GROUP = "lsst.images.schemas"
+_SCHEMA_ENTRY_POINT_GROUP = "tadpl.schemas"
 """Entry point group for third-party serialization-model providers."""
 
 _BUILTIN_SCHEMA_PROVIDERS: dict[str, str] = {
     "cell_aperture_correction_map": (
-        "lsst.images.cells._aperture_corrections:CellApertureCorrectionMapSerializationModel"
+        "tadpl.cells._aperture_corrections:CellApertureCorrectionMapSerializationModel"
     ),
-    "cell_coadd": "lsst.images.cells._coadd:CellCoaddSerializationModel",
-    "cell_psf": "lsst.images.cells._psf:CellPointSpreadFunctionSerializationModel",
-    "coadd_provenance": "lsst.images.cells._provenance:CoaddProvenanceSerializationModel",
+    "cell_coadd": "tadpl.cells._coadd:CellCoaddSerializationModel",
+    "cell_psf": "tadpl.cells._psf:CellPointSpreadFunctionSerializationModel",
+    "coadd_provenance": "tadpl.cells._provenance:CoaddProvenanceSerializationModel",
 }
-"""Schema providers owned by this package but not imported by ``lsst.images``.
+"""Schema providers owned by this package but not imported by ``tadpl``.
 
-These duplicate the package's own ``lsst.images.schemas`` entry points so
+These duplicate the package's own ``tadpl.schemas`` entry points so
 source-tree use via ``PYTHONPATH=python`` has the same lazy-import behavior as
 an installed distribution with entry point metadata.
 
-Schemas whose model classes are imported unconditionally by ``lsst.images`` do
+Schemas whose model classes are imported unconditionally by ``tadpl`` do
 not need built-in providers or entry points: their ``ArchiveTree`` subclass
 hooks register them before this lazy path is needed.
 """
@@ -73,7 +73,7 @@ def class_for_schema(schema_name: str) -> type[ArchiveTree] | None:
 
     If no class is already registered, this attempts schema-specific lazy
     imports from built-in providers and then from entry points in the
-    ``lsst.images.schemas`` group before returning `None`.
+    ``tadpl.schemas`` group before returning `None`.
 
     Parameters
     ----------
@@ -138,7 +138,7 @@ def _load_builtin_schema_provider(schema_name: str) -> None:
 
 
 def _load_schema_entry_points(schema_name: str) -> None:
-    """Load entry points named ``schema_name`` from ``lsst.images.schemas``."""
+    """Load entry points named ``schema_name`` from ``tadpl.schemas``."""
     loaded: list[str] = []
     for entry_point in importlib.metadata.entry_points(
         group=_SCHEMA_ENTRY_POINT_GROUP,

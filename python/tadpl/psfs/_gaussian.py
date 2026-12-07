@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -22,7 +22,7 @@ from typing import Any, ClassVar
 import numpy as np
 import pydantic
 
-from lsst.images._image import Image
+from tadpl._image import Image
 
 from .. import serialization
 from .._concrete_bounds import BoundsSerializationModel

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -16,8 +16,8 @@ from pathlib import Path
 import astropy.io.fits
 import astropy.time
 
-from lsst.images import Image
-from lsst.images.fits import ExtensionKey, FitsInputArchive
+from tadpl import Image
+from tadpl.fits import ExtensionKey, FitsInputArchive
 
 
 def _simple_image() -> Image:

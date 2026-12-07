@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -16,11 +16,11 @@ import os
 import numpy as np
 import pytest
 
-from lsst.images import Image
-from lsst.images.fits._common import ExtensionKey
+from tadpl import Image
+from tadpl.fits._common import ExtensionKey
 
 try:
-    from lsst.images.ndf import read_starlink
+    from tadpl.ndf import read_starlink
 
     HAVE_H5PY = True
 except ImportError:

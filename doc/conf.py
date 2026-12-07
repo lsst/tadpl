@@ -9,7 +9,7 @@ from pathlib import Path
 
 from documenteer.conf.guide import *
 
-from lsst.images.schema_docs import generate_schema_docs
+from tadpl.schema_docs import generate_schema_docs
 
 exclude_patterns.append("changes/*")
 

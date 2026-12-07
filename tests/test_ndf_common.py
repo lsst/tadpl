@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -14,12 +14,12 @@ from __future__ import annotations
 import pytest
 
 try:
-    from lsst.images.ndf import (
+    from tadpl.ndf import (
         HdsNameShrinker,
         NdfPointerModel,
         archive_path_to_hdf5_path,
     )
-    from lsst.images.ndf._hds import DAT__SZNAM
+    from tadpl.ndf._hds import DAT__SZNAM
 
     HAVE_H5PY = True
 except ImportError:

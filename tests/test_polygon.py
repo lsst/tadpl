@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -19,7 +19,7 @@ import pydantic
 import pytest
 import shapely
 
-from lsst.images import (
+from tadpl import (
     XY,
     YX,
     Box,
@@ -31,7 +31,7 @@ from lsst.images import (
     RegionSerializationModel,
     Transform,
 )
-from lsst.images.tests import assert_values_equal, check_bounds_contains_broadcasting
+from tadpl.tests import assert_values_equal, check_bounds_contains_broadcasting
 
 try:
     import lsst.afw.geom  # noqa: F401

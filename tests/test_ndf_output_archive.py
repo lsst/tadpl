@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -22,28 +22,28 @@ import numpy as np
 import pydantic
 import pytest
 
-from lsst.images import Box, Image, MaskedImage, MaskPlane, MaskSchema
-from lsst.images._transforms import FrameLookupError, FrameSet, Transform
-from lsst.images._transforms._frames import DetectorFrame, Frame
-from lsst.images.fits import ExtensionKey, FitsOpaqueMetadata
-from lsst.images.serialization import (
+from tadpl import Box, Image, MaskedImage, MaskPlane, MaskSchema
+from tadpl._transforms import FrameLookupError, FrameSet, Transform
+from tadpl._transforms._frames import DetectorFrame, Frame
+from tadpl.fits import ExtensionKey, FitsOpaqueMetadata
+from tadpl.serialization import (
     ArrayReferenceModel,
     InlineArrayModel,
     open_archive,
     read_archive,
 )
-from lsst.images.tests import make_random_sky_projection
+from tadpl.tests import make_random_sky_projection
 
 try:
     import h5py
 
-    from lsst.images.ndf import (
+    from tadpl.ndf import (
         NdfInputArchive,
         NdfOutputArchive,
         _hds,
         write,
     )
-    from lsst.images.ndf._hds import DAT__SZNAM
+    from tadpl.ndf._hds import DAT__SZNAM
 
     HAVE_H5PY = True
 except ImportError:

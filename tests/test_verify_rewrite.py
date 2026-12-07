@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -21,16 +21,16 @@ import numpy as np
 import pytest
 from click.testing import CliRunner
 
-from lsst.images import YX, Background, BackgroundMap, Box, DifferenceImage
-from lsst.images.cli._main import main
-from lsst.images.fields import ChebyshevField
-from lsst.images.tests import (
+from tadpl import YX, Background, BackgroundMap, Box, DifferenceImage
+from tadpl.cli._main import main
+from tadpl.fields import ChebyshevField
+from tadpl.tests import (
     DP2_COADD_DATA_ID,
     DP2_VISIT_DETECTOR_DATA_ID,
     get_dp2_exposure_record,
     reset_afw_mask_planes,  # noqa: F401
 )
-from lsst.images.tests.verify_rewrite import (
+from tadpl.tests.verify_rewrite import (
     RewriteVerifier,
     _check_backgrounds,
     _check_kernel,
@@ -324,7 +324,7 @@ def _make_dp2_coadd_rewrite_repo(repo: str, testdata_dir: str, *, tamper: bool =
 
     from lsst.afw.image import ExposureFitsReader
     from lsst.daf.butler import Butler, DataCoordinate, DatasetType
-    from lsst.images.cells import CellCoadd
+    from tadpl.cells import CellCoadd
 
     Butler.makeRepo(repo)
     with Butler.from_config(repo, run="run1") as butler:

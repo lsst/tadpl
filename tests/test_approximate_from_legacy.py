@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -25,8 +25,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from lsst.images import XY, YX, BoundsError, Box, Image, SkyProjection, TractFrame
-from lsst.images.cells import (
+from tadpl import XY, YX, BoundsError, Box, Image, SkyProjection, TractFrame
+from tadpl.cells import (
     CellField,
     CellGridBounds,
     CellIJ,
@@ -35,7 +35,7 @@ from lsst.images.cells import (
     PatchDefinition,
     approximate_aperture_corrections_from_legacy,
 )
-from lsst.images.tests import (
+from tadpl.tests import (
     DP2_COADD_DATA_ID,
     assert_values_equal,
     cell_center_points,
@@ -480,7 +480,7 @@ def test_provenance_skips_missing_cells_and_matches_trimmed_inputs(
 
     provenance = CoaddProvenance.from_legacy_lazy(
         # from_legacy_lazy takes a CoaddInputs-like object and reads only
-        # its .ccds attribute (lsst/images/cells/_provenance.py).
+        # its .ccds attribute (tadpl/cells/_provenance.py).
         types.SimpleNamespace(ccds=trim_missing.ccds),
         bounds=bounds,
         sky_projection=legacy_test_coadd.sky_projection,

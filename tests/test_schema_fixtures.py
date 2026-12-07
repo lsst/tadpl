@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -12,7 +12,7 @@
 
 Every fixture is read through its model on every run, so a model change that
 alters what a file looks like fails here rather than passing silently.  See
-:ref:`lsst.images-schema-versioning` for the lifecycle these checks enforce.
+:ref:`tadpl-schema-versioning` for the lifecycle these checks enforce.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ import pytest
 import schema_doubles  # noqa: F401
 from packaging.version import Version
 
-from lsst.images.serialization import (
+from tadpl.serialization import (
     ArchiveReadError,
     JsonRef,
     dump_schema,
@@ -36,7 +36,7 @@ from lsst.images.serialization import (
     parameterize_tree,
     read_archive,
 )
-from lsst.images.tests import (
+from tadpl.tests import (
     SchemaFixture,
     canonical_fixture_text,
     check_schema_fixtures,
@@ -62,7 +62,7 @@ DOUBLE_DIR = Path(__file__).parent / "data" / "fixture_doubles"
 
 # The ladder runs over the package's own fixtures and over the purpose-built
 # doubles, so every rung -- including the cross-version projection, which no
-# lsst.images schema can exercise yet -- has real cases from day one.
+# tadpl schema can exercise yet -- has real cases from day one.
 _FIXTURES = sorted(
     [*iter_schema_fixtures(FIXTURE_DIR), *iter_schema_fixtures(DOUBLE_DIR)],
     key=lambda f: f.path,
@@ -146,7 +146,7 @@ def test_fixture_upgrades_on_write(fixture: SchemaFixture) -> None:
     One model class serves every version of its schema, so reading an older,
     compatible tree and writing it back should emit the current shape and
     stamps.  Re-reading the fixture's own output would only restate what
-    `~lsst.images.serialization.ArchiveTree` normalization already produced,
+    `~tadpl.serialization.ArchiveTree` normalization already produced,
     so this instead fabricates an older ``schema_version`` / ``schema_url`` /
     ``min_read_version`` on the fixture's payload -- in memory only, the
     committed file is never touched -- and validates that mutated payload

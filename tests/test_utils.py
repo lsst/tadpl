@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -11,7 +11,7 @@
 
 from __future__ import annotations
 
-from lsst.images.utils import round_half_away_from_zero, round_half_up
+from tadpl.utils import round_half_away_from_zero, round_half_up
 
 
 def test_round_half_away_from_zero() -> None:

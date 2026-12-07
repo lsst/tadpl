@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -29,7 +29,7 @@ extensions that are not known to the Starlink tooling.
 The NDF data model is described in
 `Jenness et al (2015) <https://doi.org/10.1016/j.ascom.2014.11.001>`_.
 
-For a `lsst.images.MaskedImage` the data and variance arrays map to the
+For a `tadpl.MaskedImage` the data and variance arrays map to the
 standard NDF equivalents.
 Any FITS headers are stored in the standard ``.MORE.FITS`` extension and
 the WCS is stored as a serialized AST FrameSet, modified to include a ``GRID``
@@ -43,11 +43,11 @@ version of the full mask to enable Starlink software to apply a coarse mask.
 In the future the collapsing is intending to be more granular to allow mask
 planes to be combined based on their related concepts.
 Since the NDF data model has a subset that is compatible with the
-`~lsst.images.MaskedImage` data model, an NDF can be read as a
-`~lsst.images.MaskedImage` with full data, variance, mask, WCS, and FITS
+`~tadpl.MaskedImage` data model, an NDF can be read as a
+`~tadpl.MaskedImage` with full data, variance, mask, WCS, and FITS
 header support, although of course any extensions will be ignored.
 
-For more complex image types such as `lsst.images.VisitImage` the LSST
+For more complex image types such as `tadpl.VisitImage` the LSST
 components are stored in the ``.MORE.LSST`` extension, including the ``JSON``
 component containing the Pydantic models. Data arrays are represented as
 NDFs in the ``.MORE.LSST`` extension and referenced by path from the JSON.
@@ -71,8 +71,8 @@ try:
     import h5py  # noqa: F401
 except ImportError as e:
     raise ImportError(
-        "lsst.images.ndf requires the optional 'h5py' package. "
-        "Install it directly or via 'pip install lsst-images[ndf]'."
+        "tadpl.ndf requires the optional 'h5py' package. "
+        "Install it directly or via 'pip install tadpl[ndf]'."
     ) from e
 
 from ._common import *

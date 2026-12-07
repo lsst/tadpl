@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -27,7 +27,7 @@ import pytest
 from astro_metadata_translator import ObservationInfo
 
 from lsst.daf.butler import DimensionUniverse
-from lsst.images import (
+from tadpl import (
     Background,
     BackgroundMap,
     Box,
@@ -45,15 +45,15 @@ from lsst.images import (
     get_legacy_visit_image_mask_planes,
     json,
 )
-from lsst.images import fits as images_fits
-from lsst.images.aperture_corrections import ApertureCorrectionMap, aperture_corrections_to_legacy
-from lsst.images.cameras import Detector
-from lsst.images.describe import DescribableMixin, DescribeOptions, FieldRole, Report
-from lsst.images.fields import ChebyshevField, SplineField, SumField, field_from_legacy_photo_calib
-from lsst.images.fits import ExtensionKey, FitsOpaqueMetadata
-from lsst.images.psfs import GaussianPointSpreadFunction, PointSpreadFunction
-from lsst.images.serialization import ArchiveReadError, open_archive, read_archive
-from lsst.images.tests import (
+from tadpl import fits as images_fits
+from tadpl.aperture_corrections import ApertureCorrectionMap, aperture_corrections_to_legacy
+from tadpl.cameras import Detector
+from tadpl.describe import DescribableMixin, DescribeOptions, FieldRole, Report
+from tadpl.fields import ChebyshevField, SplineField, SumField, field_from_legacy_photo_calib
+from tadpl.fits import ExtensionKey, FitsOpaqueMetadata
+from tadpl.psfs import GaussianPointSpreadFunction, PointSpreadFunction
+from tadpl.serialization import ArchiveReadError, open_archive, read_archive
+from tadpl.tests import (
     DP2_VISIT_DETECTOR_DATA_ID,
     RoundtripFits,
     RoundtripJson,

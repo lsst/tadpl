@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -14,7 +14,7 @@ test data packages.
 
 Run from a development checkout with::
 
-    lsst-images-admin extract-obs-info-test-data
+    tadpl-admin extract-obs-info-test-data
 
 For this script to run, the following packages must be set up:
 
@@ -206,7 +206,7 @@ def extract_detector(
     """Write the serialized detector archive of one fixture case.
 
     The detector is converted from the real instrument camera's detector to
-    an `lsst.images.cameras.Detector` archive: a small, diffable JSON file,
+    a `tadpl.cameras.Detector` archive: a small, diffable JSON file,
     unlike afw camera FITS files, which drag along the camera's entire
     shared transform graph.
 

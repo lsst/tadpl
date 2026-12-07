@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -52,7 +52,7 @@ class TemporaryButler:
         Optional on-disk format name (``fits``, ``json``, ``sdf``,
         ``zarr``, ...) to bind to every storage class registered by
         ``**kwargs``.  When set, the datastore config is overlaid so that
-        `~lsst.images.formatters.GenericFormatter` writes that format for
+        `~tadpl.formatters.GenericFormatter` writes that format for
         those storage classes, overriding its ``.fits`` default.  Leave as
         `None` to keep the default formatter behaviour.
     recipe
@@ -106,7 +106,7 @@ class TemporaryButler:
                     "datastore": {
                         "formatters": {
                             storage_class: {
-                                "formatter": "lsst.images.formatters.GenericFormatter",
+                                "formatter": "tadpl.formatters.GenericFormatter",
                                 "parameters": write_parameters,
                             }
                             for storage_class in self._kwargs.values()
@@ -255,7 +255,7 @@ class RoundtripBase[T](ABC):
             the get. Only used if a butler is active.
         **kwargs
             Keyword arguments either passed directly to
-            `~lsst.images.serialization.read_archive` or used as
+            `~tadpl.serialization.read_archive` or used as
             ``parameters`` for a `~lsst.daf.butler.Butler.get`.
 
         Returns

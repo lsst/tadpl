@@ -11,6 +11,6 @@ Please contact us if there is functionality you rely on that you would like to h
     :local:
     :depth: 3
 
-.. click:: lsst.images.cli:main
-    :prog: lsst-images-admin
+.. click:: tadpl.cli:main
+    :prog: tadpl-admin
     :nested: full

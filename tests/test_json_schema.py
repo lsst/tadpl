@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -15,8 +15,8 @@ import warnings
 
 import pytest
 
-from lsst.images import VisitImageSerializationModel
-from lsst.images.cells import CellCoaddSerializationModel
+from tadpl import VisitImageSerializationModel
+from tadpl.cells import CellCoaddSerializationModel
 
 
 def _check_json_schema(model: type, mode: str) -> None:

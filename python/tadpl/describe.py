@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -155,7 +155,7 @@ class DescribeOptions:
     """Rendering options threaded through a tree of `Report` objects.
 
     Options that apply to a single type only (such as the ``bbox`` understood
-    by `~lsst.images.SkyProjection`) are explicit keyword arguments on that
+    by `~tadpl.SkyProjection`) are explicit keyword arguments on that
     type's ``_describe`` instead of members here, so that this class stays
     meaningful at every level of a report tree.
     """
@@ -494,7 +494,7 @@ class DescribableMixin:
         raise NotImplementedError()
 
     def describe(self, *, brief: bool = False, detail: bool = False, exclude: Collection[str] = ()) -> Report:
-        """Return a `~lsst.images.Report` describing this object.
+        """Return a `~tadpl.Report` describing this object.
 
         Parameters
         ----------
@@ -508,7 +508,7 @@ class DescribableMixin:
 
         Returns
         -------
-        report : `~lsst.images.Report`
+        report : `~tadpl.Report`
             Report describing this object.
         """
         return self._describe(DescribeOptions(brief=brief, detail=detail, exclude=frozenset(exclude)))

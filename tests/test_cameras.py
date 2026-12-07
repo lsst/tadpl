@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,8 +17,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from lsst.images import YX
-from lsst.images.cameras import (
+from tadpl import YX
+from tadpl.cameras import (
     Amplifier,
     AmplifierCalibrations,
     AmplifierRawGeometry,
@@ -26,9 +26,9 @@ from lsst.images.cameras import (
     Detector,
     ReadoutCorner,
 )
-from lsst.images.describe import DescribableMixin, Report
-from lsst.images.serialization import read_archive
-from lsst.images.tests import (
+from tadpl.describe import DescribableMixin, Report
+from tadpl.serialization import read_archive
+from tadpl.tests import (
     DP2_VISIT_DETECTOR_DATA_ID,
     RoundtripFits,
     compare_amplifier_to_legacy,

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -10,7 +10,7 @@
 # license that can be found in the LICENSE file.
 """Frozen JSON schema files for the serialization data models.
 
-Every `~lsst.images.serialization.ArchiveTree` subclass has a canonical JSON
+Every `~tadpl.serialization.ArchiveTree` subclass has a canonical JSON
 Schema derived from its pydantic model.  These are written to git-committed
 ``schemas/`` files so the published schema at
 ``https://images.lsst.io/schemas/{name}-{version}`` is a stable artifact
@@ -52,8 +52,8 @@ class FrozenSchemaError(RuntimeError):
     """A finalized frozen schema would change without a version bump."""
 
 
-def available_schema_classes(package: str = "lsst.images") -> list[type[ArchiveTree]]:
-    """Return every `~lsst.images.serialization.ArchiveTree` subclass owned
+def available_schema_classes(package: str = "tadpl") -> list[type[ArchiveTree]]:
+    """Return every `~tadpl.serialization.ArchiveTree` subclass owned
     by ``package``, sorted by schema name.
 
     Parameters
@@ -67,7 +67,7 @@ def available_schema_classes(package: str = "lsst.images") -> list[type[ArchiveT
     Notes
     -----
     Candidate schemas come from the in-memory registry, the built-in lazy
-    providers, and the ``lsst.images.schemas`` entry point group, so an
+    providers, and the ``tadpl.schemas`` entry point group, so an
     external package's schemas are found even when nothing has imported
     their modules yet.
     """
@@ -128,8 +128,8 @@ def dump_schema(tree_cls: type[ArchiveTree]) -> dict[str, Any]:
     Notes
     -----
     Generic trees are parameterized over
-    `~lsst.images.serialization.ArrayReferenceModel`, matching the convention
-    used by ``lsst-images-admin diagram``.  Model descriptions derived from
+    `~tadpl.serialization.ArrayReferenceModel`, matching the convention
+    used by ``tadpl-admin diagram``.  Model descriptions derived from
     class docstrings are trimmed to their summary so the numpydoc sections
     that follow it do not leak into the published schema.
     """
@@ -290,7 +290,7 @@ def schema_dependencies(tree_cls: type[ArchiveTree]) -> dict[str, type[ArchiveTr
     return result
 
 
-def write_frozen_schemas(directory: Path, package: str = "lsst.images") -> list[Path]:
+def write_frozen_schemas(directory: Path, package: str = "tadpl") -> list[Path]:
     """Write the frozen schema file for every current schema.
 
     Parameters
@@ -300,7 +300,7 @@ def write_frozen_schemas(directory: Path, package: str = "lsst.images") -> list[
         if necessary.
     package
         Package whose schemas to freeze; see
-        `~lsst.images.serialization.available_schema_classes`.
+        `~tadpl.serialization.available_schema_classes`.
 
     Returns
     -------
@@ -357,7 +357,7 @@ def write_frozen_schemas(directory: Path, package: str = "lsst.images") -> list[
     return changed
 
 
-def check_frozen_schemas(directory: Path, package: str = "lsst.images") -> list[str]:
+def check_frozen_schemas(directory: Path, package: str = "tadpl") -> list[str]:
     """Check the frozen schema files against the current models.
 
     Parameters
@@ -366,7 +366,7 @@ def check_frozen_schemas(directory: Path, package: str = "lsst.images") -> list[
         Directory holding the frozen ``{name}-{version}.json`` files.
     package
         Package whose schemas to check; see
-        `~lsst.images.serialization.available_schema_classes`.
+        `~tadpl.serialization.available_schema_classes`.
 
     Returns
     -------

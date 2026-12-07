@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -19,10 +19,10 @@ import pydantic
 import pytest
 from click.testing import CliRunner
 
-from lsst.images import VisitImageSerializationModel
-from lsst.images.cells import CellCoaddSerializationModel
-from lsst.images.cli import main
-from lsst.images.diagram import (
+from tadpl import VisitImageSerializationModel
+from tadpl.cells import CellCoaddSerializationModel
+from tadpl.cli import main
+from tadpl.diagram import (
     DEFAULT_LEAF_TYPES,
     Policy,
     build_graph,
@@ -31,8 +31,8 @@ from lsst.images.diagram import (
     make_policy,
     render,
 )
-from lsst.images.serialization import JsonRef
-from lsst.images.tests import current_fixture_path
+from tadpl.serialization import JsonRef
+from tadpl.tests import current_fixture_path
 
 FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 
@@ -585,14 +585,14 @@ def test_diagram_list_includes_entry_point_schemas() -> None:
     """
     runner = CliRunner()
     fake = importlib.metadata.EntryPoint(
-        name="third_party_schema", value="some.module:Model", group="lsst.images.schemas"
+        name="third_party_schema", value="some.module:Model", group="tadpl.schemas"
     )
     with mock.patch(
-        "lsst.images.cli._diagram.importlib.metadata.entry_points", return_value=[fake]
+        "tadpl.cli._diagram.importlib.metadata.entry_points", return_value=[fake]
     ) as entry_points:
         result = _invoke(runner, "--list")
     assert result.exit_code == 0, result.output
-    entry_points.assert_called_once_with(group="lsst.images.schemas")
+    entry_points.assert_called_once_with(group="tadpl.schemas")
     assert "third_party_schema" in result.output
 
 

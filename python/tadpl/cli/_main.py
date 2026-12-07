@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -28,9 +28,9 @@ from ._reformat import reformat
 from ._schemas import schemas
 
 
-@click.group(name="lsst-images-admin", context_settings={"help_option_names": ["-h", "--help"]})
+@click.group(name="tadpl-admin", context_settings={"help_option_names": ["-h", "--help"]})
 def main() -> None:
-    """Administrative tools for lsst.images files."""
+    """Administrative tools for tadpl files."""
 
 
 main.add_command(convert)

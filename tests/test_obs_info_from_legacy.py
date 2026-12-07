@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 #
@@ -12,9 +12,9 @@
 
 """Tests for ObservationInfo->VisitInfo->ObservationInfo round-trips.
 
-Neither ObservationInfo nor VisitInfo live in `lsst.images`, but these tests
+Neither ObservationInfo nor VisitInfo live in `tadpl`, but these tests
 live here because the reconstruction logic they exercise lives in
-`lsst.images.VisitImage.from_legacy` and `~lsst.images.VisitImage.read_legacy`.
+`tadpl.VisitImage.from_legacy` and `~tadpl.VisitImage.read_legacy`.
 """
 
 from __future__ import annotations
@@ -32,11 +32,11 @@ import astropy.units as u
 import pytest
 from astro_metadata_translator import FITS_FLAT_DICT_PREFIX, FITS_FLAT_DICT_SEP, ObservationInfo
 
-from lsst.images import VisitImage
-from lsst.images.cameras import Detector
-from lsst.images.fits import ExtensionKey
-from lsst.images.serialization import read_archive
-from lsst.images.tests import (
+from tadpl import VisitImage
+from tadpl.cameras import Detector
+from tadpl.fits import ExtensionKey
+from tadpl.serialization import read_archive
+from tadpl.tests import (
     TemporaryButler,
     annotate_errors,
     assert_obs_metadata_fields_equal,
@@ -226,7 +226,7 @@ def _point_to_altaz(point: Any) -> coords.AltAz:
 
 def assert_visit_info_equal(actual: LegacyVisitInfo, expected: LegacyVisitInfo) -> None:
     """Assert that two VisitInfo structs are equal after a roundtrip
-    through `lsst.images.VisitImage`.
+    through `tadpl.VisitImage`.
     """
     for name in (
         "id",
@@ -360,7 +360,7 @@ def test_from_legacy_uses_embedded_obs_info(
     degradation warning, and are stripped from the attached header.
     """
     exposure = instrument_case.make_embedded_exposure()
-    with caplog.at_level(logging.WARNING, logger="lsst.images"), warnings.catch_warnings():
+    with caplog.at_level(logging.WARNING, logger="tadpl"), warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*filter label mismatch.*", category=UserWarning)
         result = VisitImage.from_legacy(exposure, exposure_record=None)
     assert result.obs_info == instrument_case.true_obs_info

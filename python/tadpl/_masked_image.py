@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -135,15 +135,15 @@ class MaskedImage(GeneralizedImage):
 
     @property
     def image(self) -> Image:
-        """The main image plane (`~lsst.images.Image`)."""
+        """The main image plane (`~tadpl.Image`)."""
         return self._image
 
     @property
     def mask(self) -> Mask:
-        """The mask plane (`~lsst.images.Mask`).
+        """The mask plane (`~tadpl.Mask`).
 
-        Assigning a new `~lsst.images.Mask` (for example one returned by
-        `~lsst.images.Mask.add_planes`) replaces the mask plane.  The new mask
+        Assigning a new `~tadpl.Mask` (for example one returned by
+        `~tadpl.Mask.add_planes`) replaces the mask plane.  The new mask
         must share this image's bounding box; its sky projection is replaced
         with the image's.
         """
@@ -161,13 +161,13 @@ class MaskedImage(GeneralizedImage):
 
     @property
     def variance(self) -> Image:
-        """The variance plane (`~lsst.images.Image`)."""
+        """The variance plane (`~tadpl.Image`)."""
         return self._variance
 
     @property
     def bbox(self) -> Box:
         """The bounding box shared by all three image planes
-        (`~lsst.images.Box`).
+        (`~tadpl.Box`).
         """
         return self._image.bbox
 
@@ -179,7 +179,7 @@ class MaskedImage(GeneralizedImage):
     @property
     def sky_projection(self) -> SkyProjection[Any] | None:
         """The projection that maps the pixel grid to the sky
-        (`~lsst.images.SkyProjection` | `None`).
+        (`~tadpl.SkyProjection` | `None`).
         """
         return self._image.sky_projection
 
@@ -367,15 +367,15 @@ class MaskedImage(GeneralizedImage):
         *,
         fits_wcs_frame: Frame | None = DEFAULT_PIXEL_FRAME,
     ) -> MaskedImage:
-        """Reconstruct a `~lsst.images.MaskedImage` from a cut-down
-        ``lsst.images`` FITS HDU list.
+        """Reconstruct a `~tadpl.MaskedImage` from a cut-down
+        ``tadpl`` FITS HDU list.
 
         This assumes the ``PRIMARY``, ``IMAGE``, ``MASK``, and ``VARIANCE``
         HDUs written for the masked-image cut-outs produced by
-        ``dax_images_cutout``: a real ``lsst.images`` file with its JSON-tree,
+        ``dax_images_cutout``: a real ``tadpl`` file with its JSON-tree,
         index, and any nested-archive HDUs dropped.  The reconstructed object
-        can be re-serialized as a normal ``lsst.images`` file (with schema and
-        index) so it can be read with the full ``lsst.images`` infrastructure.
+        can be re-serialized as a normal ``tadpl`` file (with schema and
+        index) so it can be read with the full ``tadpl`` infrastructure.
 
         Parameters
         ----------
@@ -383,14 +383,14 @@ class MaskedImage(GeneralizedImage):
             HDU list with ``IMAGE``, ``MASK``, and ``VARIANCE`` extensions and
             a primary HDU.
         fits_wcs_frame
-            Pixel-grid `~lsst.images.Frame` for the
-            `~lsst.images.SkyProjection` reconstructed from the FITS WCS.
+            Pixel-grid `~tadpl.Frame` for the
+            `~tadpl.SkyProjection` reconstructed from the FITS WCS.
             Defaults to a plain pixel frame; pass `None` to skip attaching a
             projection.
 
         Returns
         -------
-        `~lsst.images.MaskedImage`
+        `~tadpl.MaskedImage`
             The reconstructed masked image.
 
         Raises
@@ -405,7 +405,7 @@ class MaskedImage(GeneralizedImage):
         Notes
         -----
         Both mask-plane conventions are supported: the self-describing
-        ``MSKN``/``MSKM``/``MSKD`` cards written by ``lsst.images``, and the
+        ``MSKN``/``MSKM``/``MSKD`` cards written by ``tadpl``, and the
         legacy `lsst.afw.image` ``MP_*`` cards (as produced by
         ``dax_images_cutout`` from afw-written images).  Legacy masks are
         mapped to a new schema with the same plane-guessing used by
@@ -465,7 +465,7 @@ class MaskedImage(GeneralizedImage):
             exactly preserve quantization-compressed pixel values.  This causes
             the image and variance plane arrays to be marked as read-only and
             stores the original binary table data for those planes in memory.
-            If the `~lsst.images.MaskedImage` is copied, the precompressed
+            If the `~tadpl.MaskedImage` is copied, the precompressed
             pixel values are not transferred to the copy.
         plane_map
             A mapping from legacy mask plane name to the new plane name and
@@ -476,7 +476,7 @@ class MaskedImage(GeneralizedImage):
             A component to read instead of the full image.
         fits_wcs_frame
             If not `None` and the HDU containing the image plane has a FITS
-            WCS, attach a `~lsst.images.SkyProjection` to the returned masked
+            WCS, attach a `~tadpl.SkyProjection` to the returned masked
             image by converting that WCS.  When ``component`` is one of
             ``"image"``, ``"mask"``, or ``"variance"``, a FITS WCS from the
             component HDU is used instead (all three should have the same WCS).

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -20,11 +20,11 @@ import astropy.io.fits
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image, Mask, MaskedImage, MaskPlane, MaskSchema, MetadataView
-from lsst.images._metadata import _NativeMetadata
-from lsst.images.fits import ExtensionKey, FitsExternalMetadata, FitsOpaqueMetadata
-from lsst.images.serialization import EmptyExternalMetadata
-from lsst.images.tests import RoundtripFits, RoundtripNdf, reset_afw_mask_planes  # noqa: F401
+from tadpl import Box, Image, Mask, MaskedImage, MaskPlane, MaskSchema, MetadataView
+from tadpl._metadata import _NativeMetadata
+from tadpl.fits import ExtensionKey, FitsExternalMetadata, FitsOpaqueMetadata
+from tadpl.serialization import EmptyExternalMetadata
+from tadpl.tests import RoundtripFits, RoundtripNdf, reset_afw_mask_planes  # noqa: F401
 
 try:
     import h5py  # noqa: F401

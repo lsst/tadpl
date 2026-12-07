@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -316,7 +316,7 @@ class _ArchivePiffWriter:
     Piff has its own simple serialization framework (contributed upstream by
     Rubin DM) that maps everything to dictionaries, structured numpy arrays,
     and a library of GalSim WCS objects, with the native implementation writing
-    standalone FITS files.  That mostly maps nicely to the `lsst.images`
+    standalone FITS files.  That mostly maps nicely to the `tadpl`
     archive system, but we don't get to leverage any Pydantic validation or
     JSON schema functionality since we only get opaque dictionaries from Piff.
 

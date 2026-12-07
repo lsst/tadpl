@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -177,7 +177,7 @@ class FitsInputArchive(InputArchive[PointerModel]):
             format_version = header.get("FMTVER")
             schema_url = header.get("DATAMODL")
         if not schema_url:
-            raise ArchiveReadError(f"{path!r} is not an lsst.images FITS archive (no DATAMODL card).")
+            raise ArchiveReadError(f"{path!r} is not a tadpl FITS archive (no DATAMODL card).")
         # DATAMODL was found, so this is one of our files and carries the
         # layout stamp its writer emits first.
         if format_version is None:
@@ -233,7 +233,7 @@ class FitsInputArchive(InputArchive[PointerModel]):
         # into a bare KeyError.
         on_disk_fmtver: int | None = self._primary_hdu.header.pop("FMTVER", None)
         if on_disk_fmtver is None:
-            raise ArchiveReadError("This is not an lsst.images FITS archive (no FMTVER card).")
+            raise ArchiveReadError("This is not a tadpl FITS archive (no FMTVER card).")
         # DATAMODL is informational only on read; the JSON tree's
         # schema_version / min_read_version drive data-model checks.  We
         # capture it here as ArchiveInfo so callers (e.g. open_tree) can
@@ -346,7 +346,7 @@ class FitsInputArchive(InputArchive[PointerModel]):
         (`.serialization.ArchiveInfo`).
         """
         if self._info is None:
-            raise ArchiveReadError("This is not an lsst.images FITS archive (no DATAMODL card).")
+            raise ArchiveReadError("This is not a tadpl FITS archive (no DATAMODL card).")
         return self._info
 
     def get_tree[T: ArchiveTree](self, model_type: type[T]) -> T:

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -23,8 +23,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from lsst.images import YX, BoundsError, Box, Interval, MaskPlane, get_legacy_deep_coadd_mask_planes
-from lsst.images.cells import (
+from tadpl import YX, BoundsError, Box, Interval, MaskPlane, get_legacy_deep_coadd_mask_planes
+from tadpl.cells import (
     CellCoadd,
     CellField,
     CellGrid,
@@ -34,15 +34,15 @@ from lsst.images.cells import (
     CoaddProvenance,
     PatchDefinition,
 )
-from lsst.images.describe import DescribeOptions, Report
-from lsst.images.fits import FitsCompressionOptions, FitsInputArchive
-from lsst.images.serialization import (
+from tadpl.describe import DescribeOptions, Report
+from tadpl.fits import FitsCompressionOptions, FitsInputArchive
+from tadpl.serialization import (
     JsonRef,
     class_for_schema,
     parameterize_tree,
     read_archive,
 )
-from lsst.images.tests import (
+from tadpl.tests import (
     DP2_COADD_DATA_ID,
     DP2_COADD_MISSING_CELL,
     RoundtripFits,
@@ -637,8 +637,8 @@ def test_multithreaded_read_reads_extra_planes_with_masked_image(
     # The fixture's planes are compressed in tiles of one 6x6 cell, and its
     # PSF by default in rows of 5 pixels.  These thresholds make the planes
     # and a PSF in 5x5 tiles, but not one in rows, worth a thread.
-    monkeypatch.setattr("lsst.images.fits._input_archive._MIN_THREADED_TILE_SIZE", 25)
-    monkeypatch.setattr("lsst.images.fits._input_archive._MIN_TWO_THREAD_TILE_SIZE", 25)
+    monkeypatch.setattr("tadpl.fits._input_archive._MIN_THREADED_TILE_SIZE", 25)
+    monkeypatch.setattr("tadpl.fits._input_archive._MIN_TWO_THREAD_TILE_SIZE", 25)
     path = tmp_path / "coadd.fits"
     compression_options = (
         {} if psf_tile_shape is None else {"psf": FitsCompressionOptions(tile_shape=psf_tile_shape)}

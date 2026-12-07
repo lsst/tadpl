@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -425,12 +425,12 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
 
 
 def read_starlink[T: Any](cls_: type[T], path: ResourcePathExpression) -> T:
-    """Reconstruct an `~lsst.images.Image` or `~lsst.images.MaskedImage`
+    """Reconstruct a `~tadpl.Image` or `~tadpl.MaskedImage`
     from a schema-less Starlink NDF.
 
     Files written by this package carry a ``/MORE/LSST/JSON`` tree and are
-    read through the generic `lsst.images.serialization.read_archive` /
-    `lsst.images.serialization.open_archive`.  A Starlink-produced NDF has
+    read through the generic `tadpl.serialization.read_archive` /
+    `tadpl.serialization.open_archive`.  A Starlink-produced NDF has
     no such tree and therefore no schema, so it cannot go through that
     path; this function auto-detects a minimal recognised-component set
     (``DATA_ARRAY``, ``VARIANCE``, ``QUALITY``, ``MORE.FITS``) instead.
@@ -440,8 +440,8 @@ def read_starlink[T: Any](cls_: type[T], path: ResourcePathExpression) -> T:
     Parameters
     ----------
     cls_
-        Expected return type; `~lsst.images.Image` and
-        `~lsst.images.MaskedImage` are the only types the auto-detect path
+        Expected return type; `~tadpl.Image` and
+        `~tadpl.MaskedImage` are the only types the auto-detect path
         can produce.
     path
         File path or `lsst.resources.ResourcePathExpression`.
@@ -708,7 +708,7 @@ def _read_json_record(primitive: HdsPrimitive, path: str) -> str:
 
 
 def _make_bbox(*, x_min: int, y_min: int, array: np.ndarray) -> Any:
-    """Build an lsst.images.Box for a 2D image array.
+    """Build a tadpl.Box for a 2D image array.
 
     The array is C-order ``(height, width)``. NDF stores ``ORIGIN``
     in Fortran axis order ``(x_min, y_min)``.

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -23,7 +23,7 @@ import pydantic
 import pytest
 from astropy.coordinates import Longitude
 
-from lsst.images import (
+from tadpl import (
     ICRS,
     XY,
     YX,
@@ -35,12 +35,12 @@ from lsst.images import (
     Transform,
     TransformSerializationModel,
 )
-from lsst.images._transforms import _ast as astshim
-from lsst.images.cameras import CameraFrameSet, CameraFrameSetSerializationModel
-from lsst.images.describe import FieldRole, Report
-from lsst.images.fits import PointerModel
-from lsst.images.serialization import ArchiveTree, InputArchive, JsonRef, OutputArchive
-from lsst.images.tests import (
+from tadpl._transforms import _ast as astshim
+from tadpl.cameras import CameraFrameSet, CameraFrameSetSerializationModel
+from tadpl.describe import FieldRole, Report
+from tadpl.fits import PointerModel
+from tadpl.serialization import ArchiveTree, InputArchive, JsonRef, OutputArchive
+from tadpl.tests import (
     DP2_VISIT_DETECTOR_DATA_ID,
     RoundtripFits,
     RoundtripJson,

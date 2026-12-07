@@ -1,8 +1,8 @@
 [project]
-title = "lsst-images"
+title = "tadpl"
 
 [project.python]
-package = "lsst-images"
+package = "tadpl"
 
 [build]
 clean = true

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -24,7 +24,7 @@ from typing import Any, ClassVar
 import pydantic
 import pytest
 
-from lsst.images.serialization import (
+from tadpl.serialization import (
     ArchiveTree,
     FrozenSchemaError,
     InputArchive,
@@ -35,7 +35,7 @@ from lsst.images.serialization import (
     schema_dependencies,
     write_frozen_schemas,
 )
-from lsst.images.serialization._frozen_schemas import _canonical_text
+from tadpl.serialization._frozen_schemas import _canonical_text
 
 PACKAGE = __name__
 

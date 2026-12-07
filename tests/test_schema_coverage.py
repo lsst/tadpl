@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -24,8 +24,8 @@ from typing import Any, ClassVar
 import pydantic
 import pytest
 
-from lsst.images.serialization import ArchiveTree, InputArchive
-from lsst.images.tests import (
+from tadpl.serialization import ArchiveTree, InputArchive
+from tadpl.tests import (
     canonical_fixture_text,
     format_coverage_report,
     schema_coverage,

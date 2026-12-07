@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -9,12 +9,12 @@
 # Use of this source code is governed by a 3-clause BSD-style
 # license that can be found in the LICENSE file.
 
-"""Unified butler formatter for lsst.images.
+"""Unified butler formatter for tadpl.
 
 This formatter dispatches on a write-time ``format`` parameter and on the
 file extension at read time, replacing the three per-format
-(`lsst.images.fits.formatters`, `lsst.images.json.formatters`,
-`lsst.images.ndf.formatters`) hierarchies that previously duplicated almost
+(`tadpl.fits.formatters`, `tadpl.json.formatters`,
+`tadpl.ndf.formatters`) hierarchies that previously duplicated almost
 all of their logic.
 """
 
@@ -55,7 +55,7 @@ _DETACHED_ARCHIVE = ser.DetachedArchive()
 
 
 class GenericFormatter(FormatterV2):
-    """Unified butler formatter for any lsst.images type.
+    """Unified butler formatter for any tadpl type.
 
     The on-disk format is selected by the ``format`` write parameter
     (``fits``, ``json``, ``sdf``) at write time and by the file
@@ -217,7 +217,7 @@ class GenericFormatter(FormatterV2):
 
         Raises
         ------
-        lsst.images.serialization.InvalidComponentError
+        tadpl.serialization.InvalidComponentError
             Raised if the cached tree does not recognize ``component``.
         """
         cache = getattr(type(self)._tree_cache, "value", _TreeCache())
@@ -241,7 +241,7 @@ class GenericFormatter(FormatterV2):
     def _detach_component(tree: ser.ArchiveTree, component: str, value: Any) -> Any:
         """Copy a component value if it is owned by the given tree.
 
-        `~lsst.images.serialization.ArchiveTree.deserialize_component`
+        `~tadpl.serialization.ArchiveTree.deserialize_component`
         returns plain (non-tree) models by reference from the tree, so
         without a copy repeated reads of a mutable component would alias
         each other through the cache.

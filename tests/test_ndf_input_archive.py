@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -20,10 +20,10 @@ import numpy as np
 import pydantic
 import pytest
 
-from lsst.images import Box, Image, ImageSerializationModel, Mask, MaskedImage
-from lsst.images._transforms import FrameSet
-from lsst.images.fits import ExtensionKey, FitsOpaqueMetadata
-from lsst.images.serialization import (
+from tadpl import Box, Image, ImageSerializationModel, Mask, MaskedImage
+from tadpl._transforms import FrameSet
+from tadpl.fits import ExtensionKey, FitsOpaqueMetadata
+from tadpl.serialization import (
     ArchiveReadError,
     ArrayReferenceModel,
     InlineArrayModel,
@@ -34,7 +34,7 @@ from lsst.images.serialization import (
 try:
     import h5py
 
-    from lsst.images.ndf import (
+    from tadpl.ndf import (
         NdfInputArchive,
         NdfOutputArchive,
         NdfPointerModel,

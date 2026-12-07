@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -642,7 +642,7 @@ class SkyProjection[F: Frame](DescribableMixin):
         exclude: Collection[str] = (),
         bbox: Box | None = None,
     ) -> Report:
-        """Return a `~lsst.images.Report` describing this sky projection.
+        """Return a `~tadpl.Report` describing this sky projection.
 
         Parameters
         ----------
@@ -653,12 +653,12 @@ class SkyProjection[F: Frame](DescribableMixin):
             report.
         exclude : `~collections.abc.Collection` [`str`], optional
             Names of report elements to omit.
-        bbox : `~lsst.images.Box`, optional
+        bbox : `~tadpl.Box`, optional
             Pixel bounding box to characterize the projection over.
 
         Returns
         -------
-        report : `~lsst.images.Report`
+        report : `~tadpl.Report`
             Report describing this sky projection.
         """
         return self._describe(

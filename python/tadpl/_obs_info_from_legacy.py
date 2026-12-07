@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -26,7 +26,7 @@ from astro_metadata_translator import (
 )
 from astropy.coordinates import AltAz
 
-_LOG = logging.getLogger("lsst.images")
+_LOG = logging.getLogger("tadpl")
 
 if TYPE_CHECKING:
     try:

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -15,10 +15,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image, VisitImage
-from lsst.images.serialization import ArchiveReadError, read_archive, write_archive
-from lsst.images.tests import current_fixture_path, iter_schema_fixtures
 from lsst.utils.introspection import get_full_type_name
+from tadpl import Box, Image, VisitImage
+from tadpl.serialization import ArchiveReadError, read_archive, write_archive
+from tadpl.tests import current_fixture_path, iter_schema_fixtures
 
 try:
     import h5py  # noqa: F401  -- detect availability for NDF round-trip skip
@@ -46,37 +46,37 @@ FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 # keeps the table stable across version bumps.
 EXPECTED_TYPES: dict[tuple[str, str | None], str] = {
     ("aperture_correction_map", None): "dict",
-    ("background_map", None): "lsst.images.BackgroundMap",
-    ("camera_frame_set", None): "lsst.images.cameras.CameraFrameSet",
+    ("background_map", None): "tadpl.BackgroundMap",
+    ("camera_frame_set", None): "tadpl.cameras.CameraFrameSet",
     ("cell_aperture_correction_map", None): "dict",
-    ("cell_coadd", "as_shipped"): "lsst.images.cells.CellCoadd",
-    ("cell_coadd", "canonical"): "lsst.images.cells.CellCoadd",
-    ("cell_coadd", "dp2"): "lsst.images.cells.CellCoadd",
-    ("cell_psf", None): "lsst.images.cells.CellPointSpreadFunction",
-    ("chebyshev_field", None): "lsst.images.fields.ChebyshevField",
-    ("coadd_provenance", None): "lsst.images.cells.CoaddProvenance",
-    ("color_image", None): "lsst.images.ColorImage",
-    ("detector", None): "lsst.images.cameras.Detector",
-    ("difference_image", "dp2"): "lsst.images.DifferenceImage",
-    ("difference_image", "template_inputs"): "lsst.images.DifferenceImage",
-    ("gaussian_psf", None): "lsst.images.psfs.GaussianPointSpreadFunction",
-    ("image", None): "lsst.images.Image",
+    ("cell_coadd", "as_shipped"): "tadpl.cells.CellCoadd",
+    ("cell_coadd", "canonical"): "tadpl.cells.CellCoadd",
+    ("cell_coadd", "dp2"): "tadpl.cells.CellCoadd",
+    ("cell_psf", None): "tadpl.cells.CellPointSpreadFunction",
+    ("chebyshev_field", None): "tadpl.fields.ChebyshevField",
+    ("coadd_provenance", None): "tadpl.cells.CoaddProvenance",
+    ("color_image", None): "tadpl.ColorImage",
+    ("detector", None): "tadpl.cameras.Detector",
+    ("difference_image", "dp2"): "tadpl.DifferenceImage",
+    ("difference_image", "template_inputs"): "tadpl.DifferenceImage",
+    ("gaussian_psf", None): "tadpl.psfs.GaussianPointSpreadFunction",
+    ("image", None): "tadpl.Image",
     (
         "image_basis_convolution_kernel",
         None,
-    ): "lsst.images.convolution_kernels.ImageBasisConvolutionKernel",
-    ("mask", None): "lsst.images.Mask",
-    ("masked_image", None): "lsst.images.MaskedImage",
-    ("observation_summary_stats", None): "lsst.images.ObservationSummaryStats",
-    ("piff_psf", None): "lsst.images.psfs.PiffWrapper",
-    ("product_field", None): "lsst.images.fields.ProductField",
-    ("sky_projection", None): "lsst.images.SkyProjection",
-    ("spline_field", None): "lsst.images.fields.SplineField",
-    ("sum_field", None): "lsst.images.fields.SumField",
-    ("transform", None): "lsst.images.Transform",
-    ("visit_image", None): "lsst.images.VisitImage",
-    ("visit_image", "dp1"): "lsst.images.VisitImage",
-    ("visit_image", "dp2"): "lsst.images.VisitImage",
+    ): "tadpl.convolution_kernels.ImageBasisConvolutionKernel",
+    ("mask", None): "tadpl.Mask",
+    ("masked_image", None): "tadpl.MaskedImage",
+    ("observation_summary_stats", None): "tadpl.ObservationSummaryStats",
+    ("piff_psf", None): "tadpl.psfs.PiffWrapper",
+    ("product_field", None): "tadpl.fields.ProductField",
+    ("sky_projection", None): "tadpl.SkyProjection",
+    ("spline_field", None): "tadpl.fields.SplineField",
+    ("sum_field", None): "tadpl.fields.SumField",
+    ("transform", None): "tadpl.Transform",
+    ("visit_image", None): "tadpl.VisitImage",
+    ("visit_image", "dp1"): "tadpl.VisitImage",
+    ("visit_image", "dp2"): "tadpl.VisitImage",
 }
 
 
@@ -258,7 +258,7 @@ def test_read_cls_mismatch_raises() -> None:
     """Verify read_archive() raises TypeError when the deserialized type
     does not match cls.
     """
-    from lsst.images import Mask
+    from tadpl import Mask
 
     path = current_fixture_path(FIXTURE_DIR, "image")
     with pytest.raises(TypeError) as exc_info:

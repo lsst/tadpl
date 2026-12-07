@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -72,7 +72,7 @@ class ConvolutionKernel(DescribableMixin, ABC):
     @abstractmethod
     def bounds(self) -> Bounds:
         """The region where this convolution kernel is valid
-        (`~lsst.images.Bounds`).
+        (`~tadpl.Bounds`).
         """
         raise NotImplementedError()
 
@@ -80,7 +80,7 @@ class ConvolutionKernel(DescribableMixin, ABC):
     @abstractmethod
     def kernel_bbox(self) -> Box:
         """Bounding box of all images returned by `compute_kernel_image`
-        (`~lsst.images.Box`).
+        (`~tadpl.Box`).
         """
         raise NotImplementedError()
 
@@ -117,7 +117,7 @@ class ConvolutionKernel(DescribableMixin, ABC):
 
 class ImageBasisConvolutionKernel(ConvolutionKernel):
     """A convolution kernel formed by a linear combination of images
-    multiplied by `~lsst.images.fields.BaseField` instances.
+    multiplied by `~tadpl.fields.BaseField` instances.
 
     Parameters
     ----------
@@ -302,7 +302,7 @@ class ImageBasisConvolutionKernel(ConvolutionKernel):
         """Convert to a legacy `lsst.afw.math.LinearCombinationKernel`.
 
         This only works if all spatial variation is handled by
-        `lsst.images.ChebyshevField`.
+        `tadpl.ChebyshevField`.
         """
         from lsst.afw.math import FixedKernel as LegacyFixedKernel
         from lsst.afw.math import LinearCombinationKernel as LegacyLinearCombinationKernel

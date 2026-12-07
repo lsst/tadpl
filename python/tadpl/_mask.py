@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -1233,7 +1233,7 @@ class Mask(GeneralizedImage):
                     fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
                 )
         if any(card.keyword.startswith("MSKN") for card in hdu.header.cards):
-            # New ``lsst.images`` form: plane definitions are self-describing
+            # New ``tadpl`` form: plane definitions are self-describing
             # via MSKN/MSKM/MSKD cards, so no plane_map is needed.  The on-disk
             # array packs every plane into one element; ``set`` repacks each
             # plane into the (default uint8) in-memory layout by name.
@@ -1684,7 +1684,7 @@ def _strip_legacy_plane_cards(header: astropy.io.fits.Header) -> None:
     """Remove all legacy ``MP_*`` mask-plane cards from a FITS header.
 
     These are written only so that legacy tooling can read masks reconstructed
-    from legacy cutouts; the ``lsst.images`` reader uses the serialized schema
+    from legacy cutouts; the ``tadpl`` reader uses the serialized schema
     instead, so it strips them rather than carrying them as opaque metadata.
     """
     for keyword in [card.keyword for card in header.cards if card.keyword.startswith("MP_")]:

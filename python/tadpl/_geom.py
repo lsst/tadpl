@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -869,7 +869,7 @@ class Box:
 
         Notes
         -----
-        Uses the same rounding convention as `lsst.images.Region.bbox`, so that
+        Uses the same rounding convention as `tadpl.Region.bbox`, so that
         pixels whose centers lie within the bounds are included.
         """
         return Box.factory[

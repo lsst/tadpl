@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -114,7 +114,7 @@ def _read_legacy(
     instrument: str | None = None,
     exposure: int | None = None,
 ) -> VisitImage | CellCoadd:
-    """Read a legacy FITS file into the corresponding lsst.images object."""
+    """Read a legacy FITS file into the corresponding tadpl object."""
     exposure_record: Any = None
     if legacy_type in ("visit_image", "difference_image"):
         if (butler is None) != (exposure is None):
@@ -133,7 +133,7 @@ def _read_legacy(
             )
         # With no --butler/--exposure there is no exposure dimension record;
         # the conversion proceeds with a degraded ObservationInfo (and a
-        # warning from lsst.images).
+        # warning from tadpl).
     if legacy_type == "visit_image":
         from .. import VisitImage
 
@@ -232,7 +232,7 @@ def convert(
     overwrite: bool,
     preserve_quantization: bool,
 ) -> None:
-    """Convert a legacy FITS file to a new lsst.images format.
+    """Convert a legacy FITS file to a new tadpl format.
 
     The output format is chosen from OUTPUT's extension.
     """

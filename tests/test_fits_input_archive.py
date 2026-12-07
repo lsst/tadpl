@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -26,9 +26,9 @@ import astropy.io.fits
 import numpy as np
 import pytest
 
-from lsst.images.fits import FitsInputArchive, FitsOutputArchive
-from lsst.images.fits._input_archive import _RangeStreamProxy
-from lsst.images.serialization import ArchiveTree, ArrayReferenceModel, InputArchive
+from tadpl.fits import FitsInputArchive, FitsOutputArchive
+from tadpl.fits._input_archive import _RangeStreamProxy
+from tadpl.serialization import ArchiveTree, ArrayReferenceModel, InputArchive
 
 
 class _TinyTree(ArchiveTree):

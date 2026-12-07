@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -438,12 +438,12 @@ class Image(GeneralizedImage):
         *,
         fits_wcs_frame: Frame | None = DEFAULT_PIXEL_FRAME,
     ) -> Image:
-        """Reconstruct an `~lsst.images.Image` from a cut-down ``lsst.images``
+        """Reconstruct a `~tadpl.Image` from a cut-down ``tadpl``
         HDU list.
 
         This reads only the first two HDUs (the primary HDU and the image
         HDU), as written for the image-only cut-outs produced by
-        ``dax_images_cutout``: a real ``lsst.images`` file with its JSON-tree,
+        ``dax_images_cutout``: a real ``tadpl`` file with its JSON-tree,
         index, and any nested-archive HDUs dropped.
 
         Parameters
@@ -452,16 +452,16 @@ class Image(GeneralizedImage):
             HDU list whose first HDU is the primary header and whose second
             HDU holds the image pixels.
         fits_wcs_frame
-            Pixel-grid `~lsst.images.Frame` for the
-            `~lsst.images.SkyProjection` reconstructed from the image HDU's
+            Pixel-grid `~tadpl.Frame` for the
+            `~tadpl.SkyProjection` reconstructed from the image HDU's
             FITS WCS.  Defaults to a plain pixel frame; pass `None` to skip
             attaching a projection.
 
         Returns
         -------
-        `~lsst.images.Image`
+        `~tadpl.Image`
             The reconstructed image, ready to be re-serialized as a normal
-            ``lsst.images`` file.
+            ``tadpl`` file.
 
         Notes
         -----

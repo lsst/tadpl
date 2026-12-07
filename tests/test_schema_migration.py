@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -30,9 +30,9 @@ from schema_doubles import (
     UnmigratableTestModel,
 )
 
-from lsst.images.serialization import ArchiveReadError, ArchiveTree, InputArchive, migration
-from lsst.images.serialization._migrations import _MIGRATIONS
-from lsst.images.tests import iter_schema_fixtures, read_fixture_tree
+from tadpl.serialization import ArchiveReadError, ArchiveTree, InputArchive, migration
+from tadpl.serialization._migrations import _MIGRATIONS
+from tadpl.tests import iter_schema_fixtures, read_fixture_tree
 
 DOUBLE_DIR = Path(__file__).parent / "data" / "fixture_doubles"
 
@@ -154,7 +154,7 @@ def test_no_migration_schema_falls_through_to_a_validation_error() -> None:
 
     UnmigratableTestModel's ``required_at_v2`` has no default, so a tree that
     omits it fails Pydantic's own validation -- the other half of what
-    :ref:`lsst.images-schema-versioning` promises for a schema with no
+    :ref:`tadpl-schema-versioning` promises for a schema with no
     migration: either in-model backfill handles the older tree (the test
     above), or Pydantic reports a validation error, but never the clean
     migration-gap error, which is reserved for a schema that has actually
@@ -171,7 +171,7 @@ def test_migration_gap_falls_through_a_left_to_right_union() -> None:
     treat as a failed union candidate; the gap raises a narrower exception
     that is also a `ValueError`, so Pydantic moves on to the next variant
     instead of the whole union attempt failing.  This is the shape of
-    `~lsst.images._visit_image.VisitImageSerializationModel.psf`: a
+    `~tadpl._visit_image.VisitImageSerializationModel.psf`: a
     ``left_to_right`` union where an earlier variant may no longer accept an
     older tree while a later one still matches it directly.
     """

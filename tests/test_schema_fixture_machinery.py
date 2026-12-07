@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -25,9 +25,9 @@ from packaging.version import Version
 # collection order.
 from schema_doubles import ProjectionTestModel, RetireTestModel  # noqa: F401
 
-import lsst.images.tests._schema_fixtures as schema_fixture_module
-from lsst.images.serialization import ArchiveReadError, ArchiveTree, InputArchive
-from lsst.images.tests import (
+import tadpl.tests._schema_fixtures as schema_fixture_module
+from tadpl.serialization import ArchiveReadError, ArchiveTree, InputArchive
+from tadpl.tests import (
     SchemaFixtureError,
     canonical_fixture_text,
     check_schema_fixtures,
@@ -39,7 +39,7 @@ from lsst.images.tests import (
     read_fixture_tree,
     refresh_schema_fixtures,
 )
-from lsst.images.tests._schema_fixtures import (
+from tadpl.tests._schema_fixtures import (
     _AS_SHIPPED_VARIANT,
     _CANONICAL_VARIANT,
     _fixture_dir_path,

@@ -1,6 +1,6 @@
-.. py:currentmodule:: lsst.images
+.. py:currentmodule:: tadpl
 
-.. _lsst.images-schema-versioning-future:
+.. _tadpl-schema-versioning-future:
 
 #############################
 Future schema-versioning work
@@ -8,9 +8,9 @@ Future schema-versioning work
 
 This page records design discussions for schema-versioning features that are **not implemented** in the current release.
 It exists so that the reasoning is not lost and so a future implementer can pick the work up without re-deriving it.
-Nothing described here is in the code today; see :ref:`lsst.images-schema-versioning` for what *is* implemented.
+Nothing described here is in the code today; see :ref:`tadpl-schema-versioning` for what *is* implemented.
 
-.. _lsst.images-schema-versioning-deferred-fail:
+.. _tadpl-schema-versioning-deferred-fail:
 
 Deferred-fail sub-model substitution
 ====================================
@@ -22,8 +22,8 @@ The design below would instead let an incompatible *sub-model* fail at its point
 Motivation
 ----------
 
-When reading a `~lsst.images.MaskedImage` whose ``psf`` sub-model claims a ``min_read_version`` newer than the running release, hard-fail rejects the whole file even though the image plane is fine.
-The PSF code already defers a *different* failure to point-of-use: ``deserialize()`` raises `~lsst.images.serialization.ArchiveReadError` when an optional dependency (e.g. ``piff``) is missing rather than at read time.
+When reading a `~tadpl.MaskedImage` whose ``psf`` sub-model claims a ``min_read_version`` newer than the running release, hard-fail rejects the whole file even though the image plane is fine.
+The PSF code already defers a *different* failure to point-of-use: ``deserialize()`` raises `~tadpl.serialization.ArchiveReadError` when an optional dependency (e.g. ``piff``) is missing rather than at read time.
 Schema incompatibility could behave the same way — substitute a placeholder that validates trivially but raises when actually used.
 
 The ``_ReadFailed`` substitute
@@ -125,7 +125,7 @@ Other deferred items
   The ``schema_url`` values follow the ``https://images.lsst.io/schemas/<name>-<version>`` pattern but need not resolve to a fetchable document yet.
 
 - **Forensic version stamping.**
-  Record upstream package versions (e.g. ``astro_metadata_translator.__version__``) and/or ``lsst.images.__version__`` into the tree ``metadata`` (or the FITS primary header) at write time, useful if embedded external models drift more often than expected.
+  Record upstream package versions (e.g. ``astro_metadata_translator.__version__``) and/or ``tadpl.__version__`` into the tree ``metadata`` (or the FITS primary header) at write time, useful if embedded external models drift more often than expected.
 
 - **Fold ``ObservationSummaryStats.version``.**
   The ad-hoc ``version: int`` field on ``ObservationSummaryStats`` predates this scheme; folding it in is a mechanical follow-up.

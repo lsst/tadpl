@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -51,7 +51,7 @@ def shuffle_blocks(
         (for example a per-pixel byte axis), modified in place.
     variance : `numpy.ndarray`
         The 2-d variance plane, modified in place.
-    block_shape : `~lsst.images.YX`
+    block_shape : `~tadpl.YX`
         The ``(y, x)`` size of a single block.
     rng : `numpy.random.Generator`
         Random number generator used to permute pixels.

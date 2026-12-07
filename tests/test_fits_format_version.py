@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,9 +17,9 @@ import astropy.io.fits
 import numpy as np
 import pytest
 
-from lsst.images import Image
-from lsst.images.fits import FitsInputArchive
-from lsst.images.serialization import ArchiveReadError, write_archive
+from tadpl import Image
+from tadpl.fits import FitsInputArchive
+from tadpl.serialization import ArchiveReadError, write_archive
 
 
 def _write_simple_image_fits(path: Path | str) -> None:

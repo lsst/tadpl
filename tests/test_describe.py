@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -18,12 +18,12 @@ from pathlib import Path
 import numpy as np
 from rich.console import Console
 
-from lsst.images._geom import Box
-from lsst.images._image import Image
-from lsst.images._mask import Mask, MaskPlane, MaskSchema
-from lsst.images._masked_image import MaskedImage
-from lsst.images._observation_summary_stats import ObservationSummaryStats
-from lsst.images.describe import (
+from tadpl._geom import Box
+from tadpl._image import Image
+from tadpl._mask import Mask, MaskPlane, MaskSchema
+from tadpl._masked_image import MaskedImage
+from tadpl._observation_summary_stats import ObservationSummaryStats
+from tadpl.describe import (
     DescribableMixin,
     DescribeOptions,
     FieldRole,
@@ -32,8 +32,8 @@ from lsst.images.describe import (
     ReportTable,
     ReportValueGroup,
 )
-from lsst.images.serialization import read_archive
-from lsst.images.tests import current_fixture_path
+from tadpl.serialization import read_archive
+from tadpl.tests import current_fixture_path
 
 FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 
@@ -190,8 +190,8 @@ def test_mixin_derives_dunders_from_describe() -> None:
 
 
 def test_public_api_importable_from_package() -> None:
-    """The describe public API is re-exported from lsst.images."""
-    import lsst.images as images
+    """The describe public API is re-exported from tadpl."""
+    import tadpl as images
 
     for name in (
         "Describable",

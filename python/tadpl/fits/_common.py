@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -227,7 +227,7 @@ class FitsCompressionOptions(pydantic.BaseModel, frozen=True):
     """Shape ``(..., y, x)`` of independently compressed tiles.
 
     The default of `None` leaves the tile shape up to the ``tile_shape``
-    argument to `~lsst.images.serialization.OutputArchive.add_array`.
+    argument to `~tadpl.serialization.OutputArchive.add_array`.
     """
 
     quantization: FitsQuantizationOptions | None = None
@@ -522,7 +522,7 @@ class FitsOpaqueMetadata(OpaqueArchiveMetadata):
         return metadata
 
     def add_cutdown_primary_header(self, header: astropy.io.fits.Header) -> None:
-        """Add the primary header of a cut-down ``lsst.images`` FITS file as
+        """Add the primary header of a cut-down ``tadpl`` FITS file as
         opaque metadata.
 
         A cut-down file is one whose JSON-tree, index, and nested-archive HDUs
@@ -623,7 +623,7 @@ def read_yx0(header: astropy.io.fits.Header) -> YX[int]:
 
     Returns
     -------
-    `~lsst.images.YX` [`int`]
+    `~tadpl.YX` [`int`]
         Logical coordinate of the first pixel, ordered ``(y, x)``.
 
     Raises

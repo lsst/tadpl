@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -22,7 +22,7 @@ from ..serialization import ArchiveReadError, backend_for_path, public_type_for_
 @click.command(name="inspect")
 @click.argument("file", type=click.Path(exists=True, dir_okay=False))
 def inspect(file: str) -> None:
-    """Print basic information about an lsst.images file.
+    """Print basic information about a tadpl file.
 
     Reports the schema URL, container format version, and the public
     Python class registered for the file's schema (when known) without

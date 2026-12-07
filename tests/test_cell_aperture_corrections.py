@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,15 +17,15 @@ from typing import Any
 import numpy as np
 import pytest
 
-from lsst.images import YX, BoundsError, Box
-from lsst.images.cells import (
+from tadpl import YX, BoundsError, Box
+from tadpl.cells import (
     CellApertureCorrectionMapSerializationModel,
     CellField,
     CellGrid,
     CellGridBounds,
     CellIJ,
 )
-from lsst.images.json import JsonInputArchive, JsonOutputArchive
+from tadpl.json import JsonInputArchive, JsonOutputArchive
 
 try:
     from lsst.cell_coadds import StitchedApertureCorrection as LegacyStitchedApertureCorrection

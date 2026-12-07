@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -52,7 +52,7 @@ class GeneralizedImage(DescribableMixin, ABC):
     ----------
     metadata
         Arbitrary flexible metadata to associate with the image.  A `dict`,
-        or the native metadata of a `~lsst.images.MetadataView`, is shared
+        or the native metadata of a `~tadpl.MetadataView`, is shared
         by reference rather than copied, unlike assignment to `metadata`;
         any other mapping is copied.
     """
@@ -65,7 +65,7 @@ class GeneralizedImage(DescribableMixin, ABC):
     @property
     @abstractmethod
     def bbox(self) -> Box:
-        """Bounding box for the image (`~lsst.images.Box`)."""
+        """Bounding box for the image (`~tadpl.Box`)."""
         raise NotImplementedError()
 
     @property
@@ -79,7 +79,7 @@ class GeneralizedImage(DescribableMixin, ABC):
     @abstractmethod
     def sky_projection(self) -> SkyProjection[Any] | None:
         """The projection that maps this image's pixel grid to the sky
-        (`~lsst.images.SkyProjection` | `None`).
+        (`~tadpl.SkyProjection` | `None`).
 
         Notes
         -----
@@ -136,15 +136,15 @@ class GeneralizedImage(DescribableMixin, ABC):
         its "local" coordinate system is offset from the coordinate systems of
         the parent image.
 
-        Note that most `lsst.images` types (e.g. `~lsst.images.Box`,
-        `~lsst.images.SkyProjection`, `~lsst.images.psfs.PointSpreadFunction`)
+        Note that most `tadpl` types (e.g. `~tadpl.Box`,
+        `~tadpl.SkyProjection`, `~tadpl.psfs.PointSpreadFunction`)
         operate instead in "absolute" coordinates, which is shared by subimage
         and their parents.
 
         See Also
         --------
-        lsst.images.BoxSliceFactory
-        lsst.images.IntervalSliceFactory
+        tadpl.BoxSliceFactory
+        tadpl.IntervalSliceFactory
         """
         return LocalSliceProxy(self)
 
@@ -157,9 +157,9 @@ class GeneralizedImage(DescribableMixin, ABC):
         -----
         In this convention, the first row and column of the pixel grid is
         ``bbox.start``.  A subimage and its parent image share the same
-        absolute pixel coordinate system, and most `lsst.images` types (e.g.
-        `~lsst.images.Box`, `~lsst.images.SkyProjection`,
-        `~lsst.images.psfs.PointSpreadFunction`) operate exclusively in this
+        absolute pixel coordinate system, and most `tadpl` types (e.g.
+        `~tadpl.Box`, `~tadpl.SkyProjection`,
+        `~tadpl.psfs.PointSpreadFunction`) operate exclusively in this
         system.
 
         Note that `astropy.wcs` and `numpy.ndarray` are not aware of the
@@ -168,15 +168,15 @@ class GeneralizedImage(DescribableMixin, ABC):
 
         See Also
         --------
-        lsst.images.BoxSliceFactory
-        lsst.images.IntervalSliceFactory
+        tadpl.BoxSliceFactory
+        tadpl.IntervalSliceFactory
         """
         return AbsoluteSliceProxy(self)
 
     @property
     def metadata(self) -> MetadataView:
         """Flexible metadata associated with the image
-        (`~lsst.images.MetadataView`).
+        (`~tadpl.MetadataView`).
 
         Notes
         -----
@@ -193,12 +193,12 @@ class GeneralizedImage(DescribableMixin, ABC):
         external metadata.  Writes go to native metadata; adding a new key
         that case-insensitively matches an external key raises `KeyError`.
         When an external key is repeated, which of its values is returned is
-        unspecified; use `~lsst.images.MetadataView.get_all` to obtain every
+        unspecified; use `~tadpl.MetadataView.get_all` to obtain every
         value.
 
         Native metadata is shared with subimages and other views.  Assigning
         a mapping replaces the native metadata with a shallow copy of it (of
-        just its native metadata, for a `~lsst.images.MetadataView`),
+        just its native metadata, for a `~tadpl.MetadataView`),
         disconnecting this image from any others it was shared with while
         leaving external metadata readable.  To disconnect while keeping the
         current contents, or to start empty::
@@ -240,7 +240,7 @@ class GeneralizedImage(DescribableMixin, ABC):
     def copy(self) -> Self:
         """Deep-copy the image and metadata.
 
-        Attached immutable objects (like `~lsst.images.SkyProjection`
+        Attached immutable objects (like `~tadpl.SkyProjection`
         instances) are not copied.
         """
         raise NotImplementedError()
@@ -254,7 +254,7 @@ class GeneralizedImage(DescribableMixin, ABC):
         """Read an instance of this class from a file.
 
         A thin convenience wrapper around
-        `lsst.images.serialization.read_archive` that fixes the expected
+        `tadpl.serialization.read_archive` that fixes the expected
         in-memory type to this class.  The container format is inferred
         from ``path``'s extension.
 
@@ -263,7 +263,7 @@ class GeneralizedImage(DescribableMixin, ABC):
         path
             File to read; convertible to `lsst.resources.ResourcePath`.
         **kwargs
-            Forwarded to `~lsst.images.serialization.read_archive`
+            Forwarded to `~tadpl.serialization.read_archive`
             (e.g. ``bbox`` to read a subimage, or ``multithreaded`` to read
             parts of the file in threads).
         """
@@ -273,7 +273,7 @@ class GeneralizedImage(DescribableMixin, ABC):
         """Write this object to a file.
 
         A thin convenience wrapper around
-        `lsst.images.serialization.write_archive`.
+        `tadpl.serialization.write_archive`.
         The container format is chosen from ``path``'s extension.
 
         Parameters
@@ -281,7 +281,7 @@ class GeneralizedImage(DescribableMixin, ABC):
         path
             Destination file path.  Must not already exist.
         **kwargs
-            Forwarded to `~lsst.images.serialization.write_archive` (e.g.
+            Forwarded to `~tadpl.serialization.write_archive` (e.g.
             ``compression_options`` and ``compression_seed`` for FITS).
         """
         write_archive(self, path, **kwargs)
@@ -434,7 +434,7 @@ class LocalSliceProxy[T: GeneralizedImage]:
     """A proxy object for obtaining a generalized image subset using local
     slicing.
 
-    See `~lsst.images.GeneralizedImage.local` for more information.
+    See `~tadpl.GeneralizedImage.local` for more information.
 
     Parameters
     ----------
@@ -458,7 +458,7 @@ class AbsoluteSliceProxy[T: GeneralizedImage]:
     """A proxy object for obtaining a generalized image subset using absolute
     slicing.
 
-    See `~lsst.images.GeneralizedImage.absolute` for more information.
+    See `~tadpl.GeneralizedImage.absolute` for more information.
 
     Parameters
     ----------

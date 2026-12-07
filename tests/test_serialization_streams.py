@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -20,16 +20,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image, Mask
-from lsst.images.fits import FitsInputArchive
-from lsst.images.json import JsonInputArchive
-from lsst.images.serialization import open_archive, read_archive, write_archive
-from lsst.images.tests import current_fixture_path
+from tadpl import Box, Image, Mask
+from tadpl.fits import FitsInputArchive
+from tadpl.json import JsonInputArchive
+from tadpl.serialization import open_archive, read_archive, write_archive
+from tadpl.tests import current_fixture_path
 
 try:
     import h5py  # noqa: F401  -- detect availability for NDF stream skips
 
-    from lsst.images.ndf import NdfInputArchive
+    from tadpl.ndf import NdfInputArchive
 
     H5PY_AVAILABLE = True
 except ImportError:

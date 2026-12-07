@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -98,7 +98,7 @@ class ArchiveInfo(pydantic.BaseModel, frozen=True):
             raise ValueError(
                 f"Schema URL {schema_url!r} does not have the required "
                 "https://{host}/.../schemas/{name}-{version} form; "
-                "this file was not written by lsst.images."
+                "this file was not written by tadpl."
             )
         tail = parsed.basename()
         # Split on the last hyphen: schema names may contain hyphens; the
@@ -384,7 +384,7 @@ class InputArchive[P: pydantic.BaseModel](ABC):
         strip_header
             A callable that strips out any FITS header cards added by the
             ``update_header`` argument in the corresponding call to
-            `~lsst.images.serialization.OutputArchive.add_array`.
+            `~tadpl.serialization.OutputArchive.add_array`.
         """
         raise NotImplementedError()
 

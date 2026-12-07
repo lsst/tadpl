@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,7 +17,7 @@ model change that would alter what a file looks like shows up as fixture
 drift rather than as silence.
 
 The layout, the lifecycle and the checks are described in
-:ref:`lsst.images-schema-versioning`.
+:ref:`tadpl-schema-versioning`.
 """
 
 from __future__ import annotations
@@ -281,9 +281,9 @@ def read_fixture_tree(fixture: SchemaFixture) -> ArchiveTree:
 
     Returns
     -------
-    `~lsst.images.serialization.ArchiveTree`
+    `~tadpl.serialization.ArchiveTree`
         The validated tree, parameterized over
-        `~lsst.images.serialization.JsonRef` as the JSON backend does.
+        `~tadpl.serialization.JsonRef` as the JSON backend does.
 
     Raises
     ------
@@ -383,7 +383,7 @@ def _check_one(fixture: SchemaFixture) -> list[str]:
     if fixture.version == live_version and not fixture.is_as_shipped:
         if on_disk_json != canonical_fixture_text(tree):
             if is_development_version(fixture.tree_cls.SCHEMA_VERSION):
-                remedy = "run 'lsst-images-admin fixtures refresh'"
+                remedy = "run 'tadpl-admin fixtures refresh'"
             else:
                 remedy = "bump SCHEMA_VERSION rather than rewriting a frozen fixture"
             problems.append(fixture.problem(f"is not canonical; {remedy}"))
@@ -434,7 +434,7 @@ def check_schema_fixtures(
     directory: Path,
     *,
     schema_directory: Path | None = None,
-    package: str = "lsst.images",
+    package: str = "tadpl",
     exempt: Collection[str] = (),
 ) -> list[str]:
     """Check the committed fixtures against the current models.
@@ -449,7 +449,7 @@ def check_schema_fixtures(
         directions.
     package
         Package whose schemas to check; see
-        `~lsst.images.serialization.available_schema_classes`.
+        `~tadpl.serialization.available_schema_classes`.
     exempt
         Schema names that are allowed to have no fixture, for schemas whose
         data this package cannot construct.
@@ -489,7 +489,7 @@ def check_schema_fixtures(
             if not frozen_schema_path(schema_directory, tree_cls).exists():
                 problems.append(
                     f"{_fixture_filename(name, version)}: has no frozen document; "
-                    "run 'lsst-images-admin schemas write'"
+                    "run 'tadpl-admin schemas write'"
                 )
     if schema_directory is not None:
         # Direction 1: a fixture at a version that is neither the live one
@@ -523,9 +523,7 @@ def check_schema_fixtures(
                         continue
                     version = match.group("version")
                     if not any(f.name == name and f.version == version for f in fixtures):
-                        problems.append(
-                            f"{path.name}: has no fixture; run 'lsst-images-admin fixtures refresh'"
-                        )
+                        problems.append(f"{path.name}: has no fixture; run 'tadpl-admin fixtures refresh'")
     return problems
 
 
@@ -545,7 +543,7 @@ def _newest_source(fixtures: list[SchemaFixture], name: str, variant: str | None
     return max(candidates, key=lambda f: Version(f.version))
 
 
-def refresh_schema_fixtures(directory: Path, *, package: str = "lsst.images") -> list[Path]:
+def refresh_schema_fixtures(directory: Path, *, package: str = "tadpl") -> list[Path]:
     """Rewrite every development fixture in canonical form.
 
     Parameters
@@ -554,7 +552,7 @@ def refresh_schema_fixtures(directory: Path, *, package: str = "lsst.images") ->
         Directory holding the fixture tree.
     package
         Package whose schemas to refresh; see
-        `~lsst.images.serialization.available_schema_classes`.
+        `~tadpl.serialization.available_schema_classes`.
 
     Returns
     -------
@@ -645,7 +643,7 @@ def refresh_schema_fixtures(directory: Path, *, package: str = "lsst.images") ->
     return changed
 
 
-def freeze_schema_fixtures(directory: Path, *, package: str = "lsst.images") -> list[tuple[Path, Path]]:
+def freeze_schema_fixtures(directory: Path, *, package: str = "tadpl") -> list[tuple[Path, Path]]:
     """Move ordinary development fixtures to their finalized versions.
 
     Parameters
@@ -654,7 +652,7 @@ def freeze_schema_fixtures(directory: Path, *, package: str = "lsst.images") -> 
         Directory holding the fixture tree.
     package
         Package whose schemas to freeze; see
-        `~lsst.images.serialization.available_schema_classes`.
+        `~tadpl.serialization.available_schema_classes`.
 
     Returns
     -------

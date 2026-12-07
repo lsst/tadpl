@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -29,10 +29,10 @@ _DIR_OPTION = click.option(
 
 _PACKAGE_OPTION = click.option(
     "--package",
-    default="lsst.images",
+    default="tadpl",
     show_default=True,
     help="Freeze only schemas whose model classes are defined in this package; "
-    "external packages providing schemas through the 'lsst.images.schemas' "
+    "external packages providing schemas through the 'tadpl.schemas' "
     "entry point group can use this to freeze their own schemas for their "
     "own documentation site.",
 )
@@ -64,7 +64,7 @@ def write(directory: Path, package: str) -> None:
     else:
         click.echo(
             "if any of the above is a newly finalized schema, now run "
-            "'lsst-images-admin fixtures freeze' to pair its fixture"
+            "'tadpl-admin fixtures freeze' to pair its fixture"
         )
 
 
@@ -77,4 +77,4 @@ def check(directory: Path, package: str) -> None:
     for problem in problems:
         click.echo(problem)
     if problems:
-        raise click.ClickException("run 'lsst-images-admin schemas write' and commit the result")
+        raise click.ClickException("run 'tadpl-admin schemas write' and commit the result")

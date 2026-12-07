@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -2225,7 +2225,7 @@ def iter_concrete_archive_tree_subclasses() -> Iterator[type[ArchiveTree]]:
     """Yield every importable concrete `.serialization.ArchiveTree` subclass.
 
     Walks the ``ArchiveTree.__subclasses__()`` tree, skipping abstract
-    classes.  Importing this module already imports every ``lsst.images``
+    classes.  Importing this module already imports every ``tadpl``
     module that defines a subclass, so the tree is fully populated by the time
     this is called.
 
@@ -2248,7 +2248,7 @@ def iter_concrete_archive_tree_subclasses() -> Iterator[type[ArchiveTree]]:
 
 
 def check_bounds_contains_broadcasting(bounds: Bounds) -> None:
-    """Verify that `~lsst.images.Bounds.contains` accepts array-like inputs.
+    """Verify that `~tadpl.Bounds.contains` accepts array-like inputs.
 
     Uses the scalar overload as the reference and checks that 1-D arrays,
     list inputs, mixed scalar-plus-array inputs, 2-D broadcast inputs, and
@@ -2258,7 +2258,7 @@ def check_bounds_contains_broadcasting(bounds: Bounds) -> None:
     Parameters
     ----------
     bounds
-        The `~lsst.images.Bounds` implementation to exercise.
+        The `~tadpl.Bounds` implementation to exercise.
     """
     bbox = bounds.bbox
     # One point outside each boundary, one on each boundary, one in the

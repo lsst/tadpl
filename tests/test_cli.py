@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -26,12 +26,12 @@ import pytest
 from cli_schema_doubles import CliFixtureDouble
 from click.testing import CliRunner
 
-from lsst.images import Box, Image
-from lsst.images import fits as images_fits
-from lsst.images import json as images_json
-from lsst.images.cli import main
-from lsst.images.serialization import backend_for_path, read_archive
-from lsst.images.tests import current_fixture_path, get_dp2_exposure_record
+from tadpl import Box, Image
+from tadpl import fits as images_fits
+from tadpl import json as images_json
+from tadpl.cli import main
+from tadpl.serialization import backend_for_path, read_archive
+from tadpl.tests import current_fixture_path, get_dp2_exposure_record
 
 FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 
@@ -81,9 +81,9 @@ def test_group_help() -> None:
 
 
 def test_python_m_entry_point() -> None:
-    """Test that python -m lsst.images runs the same CLI group."""
+    """Test that python -m tadpl runs the same CLI group."""
     result = subprocess.run(
-        [sys.executable, "-m", "lsst.images", "--help"],
+        [sys.executable, "-m", "tadpl", "--help"],
         capture_output=True,
         text=True,
     )
@@ -102,7 +102,7 @@ def test_inspect_fits(tmp_path: Path) -> None:
     assert "https://images.lsst.io/schemas/image-1.0.0" in result.output
     assert "format version: 1" in result.output
     assert "python class:" in result.output
-    assert "lsst.images.Image" in result.output
+    assert "tadpl.Image" in result.output
 
 
 def test_inspect_json(tmp_path: Path) -> None:
@@ -115,7 +115,7 @@ def test_inspect_json(tmp_path: Path) -> None:
     assert "image-1.0.0" in result.output
     assert "n/a" in result.output
     assert "python class:" in result.output
-    assert "lsst.images.Image" in result.output
+    assert "tadpl.Image" in result.output
 
 
 def test_inspect_unregistered_schema(tmp_path: Path) -> None:
@@ -190,7 +190,7 @@ def test_detect_visit_image(tmp_path: Path) -> None:
     """Test that detect_legacy_type identifies visit_image and
     preliminary_visit_image.
     """
-    from lsst.images.cli._convert import detect_legacy_type
+    from tadpl.cli._convert import detect_legacy_type
 
     assert detect_legacy_type(_make_detect_file(tmp_path, "visit_image")) == "visit_image"
     assert detect_legacy_type(_make_detect_file(tmp_path, "preliminary_visit_image")) == "visit_image"
@@ -200,7 +200,7 @@ def test_detect_cell_coadd(tmp_path: Path) -> None:
     """Test that detect_legacy_type identifies deep_coadd_cell_predetection as
     cell_coadd.
     """
-    from lsst.images.cli._convert import detect_legacy_type
+    from tadpl.cli._convert import detect_legacy_type
 
     assert detect_legacy_type(_make_detect_file(tmp_path, "deep_coadd_cell_predetection")) == "cell_coadd"
 
@@ -209,7 +209,7 @@ def test_detect_indeterminate(tmp_path: Path) -> None:
     """Test that detect_legacy_type returns None for unknown or absent dataset-
     type headers.
     """
-    from lsst.images.cli._convert import detect_legacy_type
+    from tadpl.cli._convert import detect_legacy_type
 
     assert detect_legacy_type(_make_detect_file(tmp_path, None)) is None
     assert detect_legacy_type(_make_detect_file(tmp_path, "camera")) is None
@@ -219,7 +219,7 @@ def test_detect_visit_image_fixture(tmp_path: Path, external_data_dir: str) -> N
     """Test that detect_legacy_type detects a real legacy visit-image fixture
     file.
     """
-    from lsst.images.cli._convert import detect_legacy_type
+    from tadpl.cli._convert import detect_legacy_type
 
     path = os.path.join(external_data_dir, "dp2", "legacy", "visit_image.fits")
     assert detect_legacy_type(path) == "visit_image"
@@ -350,7 +350,7 @@ def test_convert_cell_coadd_requires_skymap(tmp_path: Path, external_data_dir: s
 
 def test_preserve_quantization_default_is_true() -> None:
     """Test that the --preserve-quantization option defaults to True."""
-    from lsst.images.cli._convert import convert
+    from tadpl.cli._convert import convert
 
     option = next(p for p in convert.params if p.name == "preserve_quantization")
     assert option.default is True
@@ -383,11 +383,11 @@ def test_preserve_quantization_forwarded_to_read_legacy() -> None:
     """Test that _read_legacy forwards preserve_quantization=True and the
     resolved exposure record to VisitImage.read_legacy.
     """
-    from lsst.images.cli._convert import _read_legacy
+    from tadpl.cli._convert import _read_legacy
 
     with (
-        mock.patch("lsst.images.cli._convert._fetch_exposure_record") as resolve,
-        mock.patch("lsst.images.VisitImage.read_legacy") as read_legacy,
+        mock.patch("tadpl.cli._convert._fetch_exposure_record") as resolve,
+        mock.patch("tadpl.VisitImage.read_legacy") as read_legacy,
     ):
         resolve.return_value = mock.sentinel.record
         _read_legacy("in.fits", "visit_image", None, "repo", None, True, instrument="LSSTCam", exposure=42)
@@ -416,7 +416,7 @@ def test_preserves_existing_output_on_read_failure(tmp_path: Path) -> None:
     with open(out, "w") as stream:
         stream.write("ORIGINAL")
     with mock.patch(
-        "lsst.images.cli._convert._read_legacy",
+        "tadpl.cli._convert._read_legacy",
         side_effect=click.ClickException("boom"),
     ):
         result = CliRunner().invoke(main, ["convert", src, out, "--type", "visit_image", "--overwrite"])
@@ -521,9 +521,7 @@ def test_schemas_write_and_check(tmp_path: Path) -> None:
 def test_schemas_write_package_option(tmp_path: Path) -> None:
     """Verify --package freezes only schemas defined under that package."""
     runner = CliRunner()
-    result = runner.invoke(
-        main, ["schemas", "write", "--dir", str(tmp_path), "--package", "lsst.images.cells"]
-    )
+    result = runner.invoke(main, ["schemas", "write", "--dir", str(tmp_path), "--package", "tadpl.cells"])
     assert result.exit_code == 0, result.output
     names = sorted(p.name for p in tmp_path.rglob("*.json"))
     assert any(n.startswith("cell_coadd-") for n in names)

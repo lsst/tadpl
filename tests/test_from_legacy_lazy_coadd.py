@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -20,9 +20,9 @@ import astropy.units as u
 import numpy as np
 import pytest
 
-from lsst.images import YX, Box, get_legacy_non_cell_coadd_mask_planes
-from lsst.images.cells import CellCoadd
-from lsst.images.tests import (
+from tadpl import YX, Box, get_legacy_non_cell_coadd_mask_planes
+from tadpl.cells import CellCoadd
+from tadpl.tests import (
     DP2_COADD_DATA_ID,
     RoundtripFits,
     assert_cell_coadds_equal,

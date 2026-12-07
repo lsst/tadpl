@@ -47,7 +47,7 @@ jobs:
       - name: Upload to LSST the Docs
         uses: lsst-sqre/ltd-upload@v1
         with:
-          project: "images"
+          project: "tadpl"
           dir: "doc/_build/html"
           username: ${{ secrets.LTD_USERNAME }}
           password: ${{ secrets.LTD_PASSWORD }}

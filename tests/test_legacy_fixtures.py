@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -13,12 +13,12 @@
 
 The ``cell_coadd`` ``as_shipped`` fixture and the ``visit_image`` ``dp1`` and
 ``dp2`` variants are derived from real archives (converted from legacy
-formats) by ``lsst.images.tests._minify_for_fixtures``.  Their whole point is
+formats) by ``tadpl.tests._minify_for_fixtures``.  Their whole point is
 to prove that we can still read real-data serializations back in -- so these
 tests just read each fixture and check its structure.
 
 These tests do not require ``lsst.cell_coadds`` (the ``CellCoadd`` fixture is
-read purely through ``lsst.images``).  They also do not require ``piff``: a
+read purely through ``tadpl``).  They also do not require ``piff``: a
 ``VisitImage`` whose PSF cannot be deserialized still reads successfully, with
 the error deferred until the PSF is actually accessed.  We assert that
 deferred behaviour directly, and only dereference the PSF when ``piff`` is
@@ -31,10 +31,10 @@ from pathlib import Path
 
 import pytest
 
-from lsst.images import VisitImage
-from lsst.images.cells import CellCoadd
-from lsst.images.serialization import ArchiveReadError, read_archive
-from lsst.images.tests import current_fixture_path
+from tadpl import VisitImage
+from tadpl.cells import CellCoadd
+from tadpl.serialization import ArchiveReadError, read_archive
+from tadpl.tests import current_fixture_path
 
 FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -16,8 +16,8 @@ from typing import Any, cast
 
 import pytest
 
-from lsst.images import VisitImage, VisitImageSerializationModel
-from lsst.images.serialization import (
+from tadpl import VisitImage, VisitImageSerializationModel
+from tadpl.serialization import (
     ArchiveAccessRequiredError,
     ArchiveReadError,
     ArchiveTree,
@@ -27,7 +27,7 @@ from lsst.images.serialization import (
     read_archive,
     write_archive,
 )
-from lsst.images.tests import current_fixture_path
+from tadpl.tests import current_fixture_path
 
 FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 

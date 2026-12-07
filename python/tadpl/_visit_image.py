@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -83,7 +83,7 @@ if TYPE_CHECKING:
         type LegacyVisitInfo = Any  # type: ignore[no-redef]
         type DimensionRecord = Any  # type: ignore[no-redef]
 
-_LOG = logging.getLogger("lsst.images")
+_LOG = logging.getLogger("tadpl")
 
 
 class VisitImage(MaskedImage):

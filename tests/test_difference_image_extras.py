@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -25,7 +25,7 @@ import pytest
 from astro_metadata_translator import ObservationInfo
 
 from lsst.daf.butler import DimensionUniverse
-from lsst.images import (
+from tadpl import (
     Box,
     DetectorFrame,
     DifferenceImage,
@@ -36,12 +36,12 @@ from lsst.images import (
     MaskSchema,
     Polygon,
 )
-from lsst.images.cameras import Detector
-from lsst.images.convolution_kernels import ConvolutionKernel, ImageBasisConvolutionKernel
-from lsst.images.fields import ChebyshevField
-from lsst.images.psfs import GaussianPointSpreadFunction
-from lsst.images.serialization import read_archive
-from lsst.images.tests import (
+from tadpl.cameras import Detector
+from tadpl.convolution_kernels import ConvolutionKernel, ImageBasisConvolutionKernel
+from tadpl.fields import ChebyshevField
+from tadpl.psfs import GaussianPointSpreadFunction
+from tadpl.serialization import read_archive
+from tadpl.tests import (
     DP2_TEMPLATE_COADD_DATASETS,
     DP2_VISIT_DETECTOR_DATA_ID,
     RoundtripFits,

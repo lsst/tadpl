@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -15,11 +15,11 @@ from unittest import mock
 
 import pytest
 
-from lsst.images import SkyProjection, VisitImage
-from lsst.images._image import ImageSerializationModel
-from lsst.images._visit_image import VisitImageSerializationModel
-from lsst.images.serialization import ArchiveTree, _io, class_for_schema, public_type_for_schema
-from lsst.images.serialization._io import _REGISTRY, register_schema_class
+from tadpl import SkyProjection, VisitImage
+from tadpl._image import ImageSerializationModel
+from tadpl._visit_image import VisitImageSerializationModel
+from tadpl.serialization import ArchiveTree, _io, class_for_schema, public_type_for_schema
+from tadpl.serialization._io import _REGISTRY, register_schema_class
 
 
 def test_unknown_returns_none() -> None:
@@ -108,7 +108,7 @@ def test_entry_point_provider_loaded_on_miss() -> None:
         ) as entry_points:
             cls = class_for_schema("_entry_point_schema_test")
         entry_points.assert_called_once_with(
-            group="lsst.images.schemas",
+            group="tadpl.schemas",
             name="_entry_point_schema_test",
         )
         assert cls is _EntryPointTree
@@ -160,7 +160,7 @@ def test_every_subclass_registered() -> None:
     # classes whose modules belong to the package itself.
     missing: list[str] = []
     for cls in _all_concrete_archive_tree_subclasses():
-        if not cls.__module__.startswith("lsst.images"):
+        if not cls.__module__.startswith("tadpl"):
             continue
         registered = _REGISTRY.get(cls.SCHEMA_NAME)
         if registered is None or registered is not cls:
@@ -177,7 +177,7 @@ def test_every_registered_class_declares_public_type() -> None:
     # _DummyArchiveTree) may register but are not part of the package.
     unresolved: list[str] = []
     for cls in _REGISTRY.values():
-        if not cls.__module__.startswith("lsst.images"):
+        if not cls.__module__.startswith("tadpl"):
             continue
         if not isinstance(getattr(cls, "PUBLIC_TYPE", None), type):
             unresolved.append(cls.__qualname__)

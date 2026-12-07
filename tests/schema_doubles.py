@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -36,7 +36,7 @@ from typing import Any, ClassVar
 
 import pydantic
 
-from lsst.images.serialization import ArchiveTree, InputArchive, migration
+from tadpl.serialization import ArchiveTree, InputArchive, migration
 
 
 class ProjectionTestModel(ArchiveTree):

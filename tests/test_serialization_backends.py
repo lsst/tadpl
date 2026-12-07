@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -21,15 +21,15 @@ from unittest import mock
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image
-from lsst.images import fits as images_fits
-from lsst.images.serialization import Backend, backend_for_name, backend_for_path, backend_for_stream
-from lsst.images.serialization._backends import (
+from lsst.resources import ResourcePath
+from tadpl import Box, Image
+from tadpl import fits as images_fits
+from tadpl.serialization import Backend, backend_for_name, backend_for_path, backend_for_stream
+from tadpl.serialization._backends import (
     _decompress_path_to_temp_file,
     _is_binary_stream,
     _path_is_compressed,
 )
-from lsst.resources import ResourcePath
 
 try:
     from compression import zstd as _stdlib_zstd  # noqa: F401  -- detect zstd availability
@@ -57,7 +57,7 @@ def _zstd_compress(data: bytes) -> bytes:
 
 def test_backend_for_path_fits() -> None:
     """Verify that a .fits path resolves to the FITS backend."""
-    from lsst.images.fits import FitsInputArchive
+    from tadpl.fits import FitsInputArchive
 
     b = backend_for_path("a/b/c.fits")
     assert isinstance(b, Backend)
@@ -76,7 +76,7 @@ def test_backend_for_path_fits_gz() -> None:
 
 def test_backend_for_path_json() -> None:
     """Verify that a .json path resolves to the JSON backend."""
-    from lsst.images.json import JsonInputArchive
+    from tadpl.json import JsonInputArchive
 
     b = backend_for_path("c.json")
     assert b.name == "json"
@@ -104,7 +104,7 @@ def test_minify_unsupported_schema_uses_shared_dispatch(tmp_path: Path) -> None:
     Reaching the 'no subsetter' error proves backend_for_path and
     get_basic_info ran and detected schema_name 'image'.
     """
-    from lsst.images.tests._minify_for_fixtures import minify
+    from tadpl.tests._minify_for_fixtures import minify
 
     src = os.path.join(tmp_path, "plain.fits")
     out = os.path.join(tmp_path, "plain.json")

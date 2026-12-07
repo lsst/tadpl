@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -24,7 +24,7 @@ import fsspec
 import numpy as np
 from astro_metadata_translator import ObservationInfo
 
-from lsst.images import (
+from tadpl import (
     YX,
     BackgroundMap,
     Box,
@@ -34,9 +34,9 @@ from lsst.images import (
     get_legacy_difference_image_mask_planes,
     obs_info_from_legacy,
 )
-from lsst.images.cells import CellCoadd
-from lsst.images.convolution_kernels import ConvolutionKernel
-from lsst.images.tests import (
+from tadpl.cells import CellCoadd
+from tadpl.convolution_kernels import ConvolutionKernel
+from tadpl.tests import (
     assert_obs_metadata_fields_equal,
     cell_center_points,
     compare_cell_coadd_to_legacy_lazy,

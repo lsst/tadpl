@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -46,10 +46,10 @@ _DIR_OPTION = click.option(
 
 _PACKAGE_OPTION = click.option(
     "--package",
-    default="lsst.images",
+    default="tadpl",
     show_default=True,
     help="Act only on schemas whose model classes are defined in this package; "
-    "external packages providing schemas through the 'lsst.images.schemas' "
+    "external packages providing schemas through the 'tadpl.schemas' "
     "entry point group can use this to manage their own fixtures.",
 )
 
@@ -119,7 +119,7 @@ def freeze(directory: Path, package: str) -> None:
     """Move each ordinary development fixture to its finalized version.
 
     Run this after dropping the .devN suffix from SCHEMA_VERSION and running
-    'lsst-images-admin schemas write'.  Files are written and deleted; staging
+    'tadpl-admin schemas write'.  Files are written and deleted; staging
     that in version control is left to you.  Development ``as_shipped``
     fixtures are refused because their preserved bytes cannot be re-stamped.
     """
@@ -133,7 +133,7 @@ def freeze(directory: Path, package: str) -> None:
     if not frozen:
         click.echo("nothing to freeze")
     else:
-        click.echo("now run 'lsst-images-admin schemas write' if you have not already")
+        click.echo("now run 'tadpl-admin schemas write' if you have not already")
 
 
 @fixtures.command(name="coverage")

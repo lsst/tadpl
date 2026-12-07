@@ -3,7 +3,7 @@ Test Utilities
 
 .. subpackage docs go in __init__.py, not here
 
-.. automodapi:: lsst.images.tests
+.. automodapi:: tadpl.tests
    :no-main-docstr:
    :no-inheritance-diagram:
    :inherited-members:

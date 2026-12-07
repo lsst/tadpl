@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 
 import lsst.utils.tests
-from lsst.images import (
+from tadpl import (
     Box,
     Mask,
     MaskPlane,
@@ -32,9 +32,9 @@ from lsst.images import (
     get_legacy_template_mask_planes,
     get_legacy_visit_image_mask_planes,
 )
-from lsst.images._mask import _guess_legacy_plane_map
-from lsst.images.describe import Report
-from lsst.images.tests import (  # noqa: F401
+from tadpl._mask import _guess_legacy_plane_map
+from tadpl.describe import Report
+from tadpl.tests import (  # noqa: F401
     RoundtripFits,
     assert_masks_equal,
     compare_mask_to_legacy,

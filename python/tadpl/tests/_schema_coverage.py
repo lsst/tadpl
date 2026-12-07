@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -11,7 +11,7 @@
 """What the committed schema fixtures do and do not exercise.
 
 Coverage is attributed per schema, not per fixture file.  Every
-`~lsst.images.serialization.ArchiveTree` serializes its own
+`~tadpl.serialization.ArchiveTree` serializes its own
 ``schema_version`` and ``schema_url``, root or embedded, so fixture JSON is
 self-describing at every depth: a walk can switch attribution at each nested
 stamp and credit what it finds to the schema that owns it.  A sub-model
@@ -26,7 +26,7 @@ admits and the ones fixtures actually put there; a composite model is under
 no obligation to reach every candidate, but knowing which it misses is what
 tells you whether a fixture set matches what you assumed it covered.
 
-See :ref:`lsst.images-schema-fixtures` for the fixture tree this reads.
+See :ref:`tadpl-schema-fixtures` for the fixture tree this reads.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ from ..serialization import ArchiveTree, available_schema_classes, dump_schema
 from ._schema_fixtures import fixture_version, iter_schema_fixtures
 
 _SCHEMA_URL_KEY = "x-lsst-schema-url"
-"""Key `~lsst.images.serialization.dump_schema` writes the canonical URL of a
+"""Key `~tadpl.serialization.dump_schema` writes the canonical URL of a
 nested published schema under.
 
 Draft 2020-12 makes ``$id`` start a new resolution scope, which would break
@@ -81,7 +81,7 @@ def _stamp_key(value: object) -> tuple[str, str] | None:
     `tuple` [ `str`, `str` ] or `None`
         The schema name and fixture-filename version, or `None` if the value
         is not a stamped tree.  A malformed stamp yields `None` rather than
-        raising; `~lsst.images.tests.check_schema_fixtures` is what reports
+        raising; `~tadpl.tests.check_schema_fixtures` is what reports
         such a fixture as broken.
     """
     if not isinstance(value, dict):
@@ -421,7 +421,7 @@ def _coverage_for(
     )
 
 
-def schema_coverage(directory: Path, *, package: str = "lsst.images") -> CoverageReport:
+def schema_coverage(directory: Path, *, package: str = "tadpl") -> CoverageReport:
     """Report what the committed fixtures exercise of each schema.
 
     Parameters
@@ -430,7 +430,7 @@ def schema_coverage(directory: Path, *, package: str = "lsst.images") -> Coverag
         Directory holding the fixture tree.
     package
         Package whose schemas to report on; see
-        `~lsst.images.serialization.available_schema_classes`.
+        `~tadpl.serialization.available_schema_classes`.
 
     Returns
     -------
@@ -447,7 +447,7 @@ def schema_coverage(directory: Path, *, package: str = "lsst.images") -> Coverag
     This reports reach, not judgement.  A path counted as expressed only
     proves some fixture put a value there, not that the value is interesting;
     what pins payload data is described in
-    :ref:`lsst.images-schema-fixtures`.
+    :ref:`tadpl-schema-fixtures`.
     """
     expressed: dict[tuple[str, str], set[str]] = defaultdict(set)
     embeddings: dict[tuple[str, str], dict[str, set[str]]] = defaultdict(dict)

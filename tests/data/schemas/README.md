@@ -7,7 +7,7 @@ The layout is `{name}/{name}-{version}[-{variant}].json`, where `{version}` is `
 A filename carries only the release part of the version; the exact development counter lives in the `schema_version` stamp inside the file.
 
 Every fixture here is read through its live model on every test run, so a model change that alters what a file looks like shows up as fixture drift.
-Run `lsst-images-admin fixtures refresh` after changing a development schema, and `lsst-images-admin fixtures freeze` when finalizing one.
+Run `tadpl-admin fixtures refresh` after changing a development schema, and `tadpl-admin fixtures freeze` when finalizing one.
 
 ## Variants
 
@@ -36,7 +36,7 @@ A fixture is retired when the current model genuinely can no longer validate tha
 
 ## Coverage
 
-Run `lsst-images-admin fixtures coverage` to see what these fixtures exercise, which is the question to ask when finalizing a version, because a frozen fixture cannot be widened without a `SCHEMA_VERSION` bump.
+Run `tadpl-admin fixtures coverage` to see what these fixtures exercise, which is the question to ask when finalizing a version, because a frozen fixture cannot be widened without a `SCHEMA_VERSION` bump.
 A schema embedded in another schema's tree is exercised by the container's fixture as well, since every embedded tree carries its own version stamp, so a sub-model's coverage is the union over the whole tree rather than just its own fixtures.
 Gaps in the report are information, not failures: nothing obliges a composite model to hold every sub-schema its own schema admits.
 
@@ -49,11 +49,11 @@ The exemption is recorded in `tests/test_schema_fixtures.py`.
 
 The `cell_coadd` `as_shipped` fixture, the `visit_image` `dp1` / `dp2` variants, and the
 `difference_image` `dp2` variant (it has no `dp1`) come from real on-disk files via
-`lsst.images.tests._minify_for_fixtures`, which reads a real archive, takes a small representative
+`tadpl.tests._minify_for_fixtures`, which reads a real archive, takes a small representative
 subset, and writes it back as JSON:
 
     python -c "
-    from lsst.images.tests._minify_for_fixtures import minify
+    from tadpl.tests._minify_for_fixtures import minify
     minify('cell_example.fits', 'tests/data/schemas/cell_coadd/cell_coadd-1.0.0-as_shipped.json')
     minify('dp1.fits', 'tests/data/schemas/visit_image/visit_image-1.0.0.dev-dp1.json')
     minify('dp2.fits', 'tests/data/schemas/visit_image/visit_image-1.0.0.dev-dp2.json')

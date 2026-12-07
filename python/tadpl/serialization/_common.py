@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -66,7 +66,7 @@ SCHEMA_URL_BASE = "https://images.lsst.io/schemas"
 ``{SCHEMA_URL_BASE}/{name}-{version}``.
 
 External packages providing their own schemas override
-`~lsst.images.serialization.ArchiveTree.SCHEMA_URL_BASE` instead, so their
+`~tadpl.serialization.ArchiveTree.SCHEMA_URL_BASE` instead, so their
 schema URLs are minted under a site they control.
 """
 
@@ -101,7 +101,7 @@ class ArchiveTree(
     for all objects that may be used as the top-level tree models written to
     archives.
 
-    See :ref:`lsst.images-schema-versioning` for how the ``SCHEMA_NAME`` /
+    See :ref:`tadpl-schema-versioning` for how the ``SCHEMA_NAME`` /
     ``SCHEMA_VERSION`` / ``MIN_READ_VERSION`` constants and the
     ``schema_version`` / ``min_read_version`` / ``schema_url`` fields are used.
     """
@@ -120,7 +120,7 @@ class ArchiveTree(
     """In-memory Python type produced by this tree's ``deserialize`` (e.g.
     `dict` for a mapping return).  Declared explicitly by each concrete
     subclass and surfaced by
-    `~lsst.images.serialization.public_type_for_schema`."""
+    `~tadpl.serialization.public_type_for_schema`."""
 
     # These mirror the SCHEMA_VERSION / MIN_READ_VERSION class constants and
     # are never passed on construction, so repr omits them; they say nothing
@@ -205,7 +205,7 @@ class ArchiveTree(
         A tree validated in the archive-read context, which the backends mark
         via ``info.context``, must carry a ``schema_version``; in-memory
         construction is unmarked and keeps the class-constant defaults.  See
-        :ref:`lsst.images-schema-versioning-migration`.
+        :ref:`tadpl-schema-versioning-migration`.
         """
         if not isinstance(data, dict):
             return data
@@ -325,7 +325,7 @@ class ArchiveTree(
 
         Raises
         ------
-        ~lsst.images.serialization.InvalidParameterError
+        ~tadpl.serialization.InvalidParameterError
             Raised for unsupported ``**kwargs``.
 
         Notes
@@ -333,7 +333,7 @@ class ArchiveTree(
         Subclass implementations may take additional keyword-only arguments.
         Callers that invoke this method without knowing what those might be
         should catch `TypeError` and re-raise as
-        `~lsst.images.serialization.InvalidParameterError` if they pass
+        `~tadpl.serialization.InvalidParameterError` if they pass
         additional keyword arguments.
         """
         raise NotImplementedError()
@@ -353,9 +353,9 @@ class ArchiveTree(
 
         Raises
         ------
-        ~lsst.images.serialization.InvalidComponentError
+        ~tadpl.serialization.InvalidComponentError
             Raise if ``component`` is not recognized.
-        ~lsst.images.serialization.InvalidParameterError
+        ~tadpl.serialization.InvalidParameterError
             Raised for unsupported ``**kwargs``.
 
         Notes
@@ -365,11 +365,11 @@ class ArchiveTree(
 
          - returns `None` if it is `None`;
          - calls `deserialize` on that object if it is also an
-           `~lsst.images.serialization.ArchiveTree`;
+           `~tadpl.serialization.ArchiveTree`;
          - returns it directly otherwise.
 
         If there is no such attribute, it raises
-        `~lsst.images.serialization.InvalidComponentError`.
+        `~tadpl.serialization.InvalidComponentError`.
 
         ``**kwargs`` are forwarded to component `deserialize` methods, but
         are otherwise not checked.  Subclasses are generally expected to
@@ -503,7 +503,7 @@ class ArchiveAccessRequiredError(RuntimeError):
     """Exception raised when a deserialization needs data from the file.
 
     Raised by all data-access methods of
-    `~lsst.images.serialization.DetachedArchive`, signaling that the
+    `~tadpl.serialization.DetachedArchive`, signaling that the
     requested object cannot be deserialized from the JSON tree alone.
 
     Notes
@@ -602,7 +602,7 @@ def _check_compat(
     """Raise `ArchiveReadError` if a tree written with the given
     schema_version/min_read_version cannot be read by the current code.
 
-    See :ref:`lsst.images-schema-versioning` for the compatibility rule.
+    See :ref:`tadpl-schema-versioning` for the compatibility rule.
     """
     in_code_major = _parse_major(in_code_version)
     if on_disk_min_read > in_code_major:

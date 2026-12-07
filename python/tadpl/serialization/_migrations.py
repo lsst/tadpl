@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,7 +17,7 @@ need no migration, because defaulting the new fields on input is enough.
 
 Registering one step per adjacent major pair means only adjacent transforms
 are ever written, and the reader chains them to cross a larger gap.  See
-:ref:`lsst.images-schema-versioning` for how this pairs with
+:ref:`tadpl-schema-versioning` for how this pairs with
 ``min_read_version``.
 """
 

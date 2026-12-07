@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -19,9 +19,9 @@ from typing import Any, ClassVar
 import pydantic
 import pytest
 
-from lsst.images import ImageSerializationModel
-from lsst.images.json._output_archive import JsonOutputArchive
-from lsst.images.serialization import (
+from tadpl import ImageSerializationModel
+from tadpl.json._output_archive import JsonOutputArchive
+from tadpl.serialization import (
     ArchiveReadError,
     ArchiveTree,
     DevelopmentSchemaWarning,
@@ -29,12 +29,12 @@ from lsst.images.serialization import (
     is_development_version,
     warn_for_development_schemas,
 )
-from lsst.images.serialization._common import (
+from tadpl.serialization._common import (
     _ARCHIVE_READ_CONTEXT,
     _check_compat,
     _check_format_version,
 )
-from lsst.images.tests import (
+from tadpl.tests import (
     check_archive_tree_class_invariants,
     current_fixture_path,
     iter_concrete_archive_tree_subclasses,

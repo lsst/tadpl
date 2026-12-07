@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -80,7 +80,7 @@ def write(
     obj
         Object with a ``serialize`` method. May carry an
         ``_opaque_metadata`` attribute (a
-        `~lsst.images.fits.FitsOpaqueMetadata`)
+        `~tadpl.fits.FitsOpaqueMetadata`)
         whose primary-HDU header gets written to ``/MORE/FITS``. This
         preserves FITS cards on objects that originated from a FITS read;
         butler provenance is conveyed through ``butler_info`` instead.
@@ -91,14 +91,14 @@ def write(
         archive made (useful for tests).
     metadata, butler_info
         Optional caller-supplied entries that are written into the
-        returned `~lsst.images.serialization.ArchiveTree`.
+        returned `~tadpl.serialization.ArchiveTree`.
     compression_options
         Optional dict forwarded to the archive constructor for h5py
         dataset compression.
 
     Returns
     -------
-    `~lsst.images.serialization.ArchiveTree`
+    `~tadpl.serialization.ArchiveTree`
         The Pydantic tree the object's ``serialize`` produced (with
         ``metadata``/``butler_info`` applied).
     """
@@ -124,7 +124,7 @@ def write(
 
 
 def _origin_from_bbox(bbox: Any) -> tuple[int, ...]:
-    """Extract NDF/Fortran-order origin tuple from an lsst.images Box.
+    """Extract NDF/Fortran-order origin tuple from a tadpl Box.
 
     The exact attribute names on Box depend on the version. Inspect the
     object and pick whatever exposes the integer lower bounds. For a 2D
@@ -256,7 +256,7 @@ def _show_mask_ast_for_ndf(
 
 
 class NdfOutputArchive(OutputArchive[NdfPointerModel]):
-    """An `~lsst.images.serialization.OutputArchive` implementation
+    """A `~tadpl.serialization.OutputArchive` implementation
     that writes HDS-on-HDF5 files compatible with the Starlink NDF data
     model.
 
@@ -269,7 +269,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
         Optional dict passed through to `h5py.Group.create_dataset` for image
         arrays (e.g. ``{"compression": "gzip", "compression_opts": 4}``).
     opaque_metadata
-        Optional `~lsst.images.fits.FitsOpaqueMetadata`; if its primary-HDU
+        Optional `~tadpl.fits.FitsOpaqueMetadata`; if its primary-HDU
         header is non-empty its cards will be written to ``/MORE/FITS`` by the
         top-level `write` function.
     root
@@ -339,7 +339,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
             Optional dict passed through to `h5py.Group.create_dataset`
             for image arrays.
         opaque_metadata
-            Optional `~lsst.images.fits.FitsOpaqueMetadata` whose cards are
+            Optional `~tadpl.fits.FitsOpaqueMetadata` whose cards are
             written to ``/MORE/FITS`` by the top-level `write` function.
         root
             Root NDF or NDF container to populate; a new empty ``Ndf`` is

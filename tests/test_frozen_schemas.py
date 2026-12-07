@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -19,7 +19,7 @@ from typing import Any, ClassVar
 import pydantic
 import pytest
 
-from lsst.images.serialization import (
+from tadpl.serialization import (
     ArchiveTree,
     FrozenSchemaError,
     InputArchive,
@@ -31,13 +31,13 @@ from lsst.images.serialization import (
     is_development_version,
     write_frozen_schemas,
 )
-from lsst.images.serialization._frozen_schemas import _summary_description
+from tadpl.serialization._frozen_schemas import _summary_description
 
 REPO_SCHEMA_DIR = Path(__file__).parent.parent / "schemas"
 
 
 class _ForeignArchiveTree(ArchiveTree):
-    """Concrete ArchiveTree defined outside lsst.images; registers itself on
+    """Concrete ArchiveTree defined outside tadpl; registers itself on
     class creation, like the test doubles in other test modules.
     """
 
@@ -102,7 +102,7 @@ def test_available_schema_classes() -> None:
 
 
 def test_available_schema_classes_excludes_foreign_modules() -> None:
-    """Verify classes registered from outside lsst.images (e.g. test
+    """Verify classes registered from outside tadpl (e.g. test
     doubles) are not treated as package-owned schemas.
     """
     names = [cls.SCHEMA_NAME for cls in available_schema_classes()]
@@ -120,7 +120,7 @@ def test_available_schema_classes_package_filter() -> None:
 
 
 def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify schemas provided only through the ``lsst.images.schemas``
+    """Verify schemas provided only through the ``tadpl.schemas``
     entry point group are discovered without prior registration.
     """
     state: dict[str, type[ArchiveTree]] = {}
@@ -152,7 +152,7 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
     real_entry_points = importlib.metadata.entry_points
 
     def _fake_entry_points(**kwargs: Any) -> Any:
-        if kwargs.get("group") == "lsst.images.schemas":
+        if kwargs.get("group") == "tadpl.schemas":
             eps = [_FakeEntryPoint()]
             if (name := kwargs.get("name")) is not None:
                 eps = [ep for ep in eps if ep.name == name]
@@ -278,11 +278,11 @@ def test_committed_frozen_schemas_are_current() -> None:
     """Verify the git-committed frozen schema files match the models.
 
     A failure here means a serialization model changed; run
-    ``lsst-images-admin schemas write`` and commit the result.
+    ``tadpl-admin schemas write`` and commit the result.
     """
     problems = check_frozen_schemas(REPO_SCHEMA_DIR)
     assert not problems, (
-        "Frozen schema files are stale; run 'lsst-images-admin schemas write' "
+        "Frozen schema files are stale; run 'tadpl-admin schemas write' "
         "and commit the result: " + ", ".join(problems)
     )
 

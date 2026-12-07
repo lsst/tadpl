@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -15,13 +15,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from lsst.images import Box, VisitImage
-from lsst.images.serialization import open_archive, read_archive
-from lsst.images.tests import TemporaryButler, current_fixture_path
+from tadpl import Box, VisitImage
+from tadpl.serialization import open_archive, read_archive
+from tadpl.tests import TemporaryButler, current_fixture_path
 
 try:
     # The formatter module requires lsst.daf.butler.
-    from lsst.images.formatters import GenericFormatter, _TreeCache
+    from tadpl.formatters import GenericFormatter, _TreeCache
 
     HAVE_BUTLER = True
 except ImportError:
@@ -33,10 +33,10 @@ FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 
 
 def _count_ser_opens():
-    """Return a patch that counts calls to lsst.images.serialization.open."""
+    """Return a patch that counts calls to tadpl.serialization.open."""
     import unittest.mock
 
-    return unittest.mock.patch("lsst.images.serialization.open_archive", side_effect=open_archive)
+    return unittest.mock.patch("tadpl.serialization.open_archive", side_effect=open_archive)
 
 
 def _reset_cache() -> None:

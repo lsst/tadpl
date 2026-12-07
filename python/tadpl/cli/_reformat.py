@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -25,7 +25,7 @@ from ..serialization import ArchiveReadError, backend_for_path, read_archive, wr
 @click.argument("output", type=click.Path(dir_okay=False))
 @click.option("--overwrite", is_flag=True, default=False, help="Overwrite OUTPUT if it exists.")
 def reformat(input: str, output: str, overwrite: bool) -> None:
-    """Rewrite an lsst.images file in a different container format.
+    """Rewrite a tadpl file in a different container format.
 
     Reads INPUT and writes it back out to OUTPUT, choosing the format from
     OUTPUT's extension.  This is the easy way to, for example, turn a FITS

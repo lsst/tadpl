@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -40,7 +40,7 @@ T = TypeVar("T")
 
 
 class Reader[T]:
-    """A handle to an open ``lsst.images`` file.
+    """A handle to an open ``tadpl`` file.
 
     Returned by `open_archive`.
     Lets the caller pull individual components, or the whole object, out of a
@@ -105,7 +105,7 @@ class Reader[T]:
     def get_component(self, name: str, **kwargs: Any) -> Any:
         """Deserialize and return a single named component.
 
-        Raises `~lsst.images.serialization.InvalidComponentError` for an
+        Raises `~tadpl.serialization.InvalidComponentError` for an
         unknown component name.
 
         Parameters
@@ -169,7 +169,7 @@ def open_archive(
     multithreaded: bool = False,
     **backend_kwargs: Any,
 ) -> Iterator[Reader]:
-    """Open an ``lsst.images`` file for incremental, component-wise reads.
+    """Open a ``tadpl`` file for incremental, component-wise reads.
 
     Dispatches to the appropriate backend by file extension (or, for stream
     input, by the leading bytes), resolves the registered in-memory type

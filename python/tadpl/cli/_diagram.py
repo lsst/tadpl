@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -30,10 +30,10 @@ from ..serialization._io import (
 def _available_schemas() -> list[str]:
     """Return the sorted schema names that can be diagrammed.
 
-    Importing this module imports ``lsst.images`` first, so every
+    Importing this module imports ``tadpl`` first, so every
     unconditionally-imported model is already registered in ``_REGISTRY``.  The
     lazily-loaded built-in providers and the third-party
-    ``lsst.images.schemas`` entry points are added by name without importing
+    ``tadpl.schemas`` entry points are added by name without importing
     them, so a schema appears here even though `class_for_schema` only loads
     its provider on demand.
     """
@@ -126,7 +126,7 @@ def diagram(
     output: str | None,
     list_models: bool,
 ) -> None:
-    """Generate a composition diagram of an lsst.images model.
+    """Generate a composition diagram of a tadpl model.
 
     Pass a schema name (e.g. ``visit-image`` or ``cell-coadd``) to diagram the
     abstract model, or ``--from-file`` to diagram the concrete structure of a

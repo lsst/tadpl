@@ -15,16 +15,16 @@
  */
 
 :root {
-  --lsst-images-page-max: 110rem;
-  --lsst-images-article-max: none;
+  --tadpl-page-max: 110rem;
+  --tadpl-article-max: none;
 }
 
 @media (min-width: 1400px) {
   .bd-page-width {
-    max-width: var(--lsst-images-page-max);
+    max-width: var(--tadpl-page-max);
   }
 
   .bd-article-container {
-    max-width: var(--lsst-images-article-max);
+    max-width: var(--tadpl-article-max);
   }
 }

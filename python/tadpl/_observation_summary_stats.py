@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self, final, get_origin
 
 import pydantic
 
-from lsst.images.describe import (
+from tadpl.describe import (
     DescribableMixin,
     DescribeOptions,
     FieldRole,
@@ -26,7 +26,7 @@ from lsst.images.describe import (
     ReportField,
     ReportValueGroup,
 )
-from lsst.images.serialization import ArchiveTree, InputArchive, InvalidParameterError, OutputArchive
+from tadpl.serialization import ArchiveTree, InputArchive, InvalidParameterError, OutputArchive
 
 if TYPE_CHECKING:
     try:

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -22,10 +22,10 @@ from ..serialization import ArchiveReadError, read_archive
 @click.command(name="describe")
 @click.argument("file", type=click.Path(exists=True, dir_okay=False))
 def describe(file: str) -> None:
-    """Deserialize an lsst.images file and print its data-model report.
+    """Deserialize a tadpl file and print its data-model report.
 
     Unlike ``inspect`` (which reports only the file layout), this reads the
-    full object and renders its `~lsst.images.Report` via the rich terminal
+    full object and renders its `~tadpl.Report` via the rich terminal
     renderer, including nested components and, where available, WCS corner
     sky coordinates.
     """

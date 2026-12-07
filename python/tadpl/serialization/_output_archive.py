@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -94,7 +94,7 @@ class OutputArchive[P](ABC):
 
         Returns
         -------
-        `~lsst.images.serialization.ArchiveTree`
+        `~tadpl.serialization.ArchiveTree`
             The serialized root tree.
         """
         name = getattr(obj, "_archive_default_name", None)
@@ -297,8 +297,8 @@ class OutputArchive[P](ABC):
 
         Returns
         -------
-        `~lsst.images.serialization.ArrayReferenceModel` |\
-                `~lsst.images.serialization.InlineArrayModel`
+        `~tadpl.serialization.ArrayReferenceModel` |\
+                `~tadpl.serialization.InlineArrayModel`
             A Pydantic model that references or holds the stored array.
         """
         raise NotImplementedError()

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from lsst.images.schema_docs import generate_schema_docs
-from lsst.images.serialization import write_frozen_schemas
+from tadpl.schema_docs import generate_schema_docs
+from tadpl.serialization import write_frozen_schemas
 
 
 @pytest.fixture(scope="module")

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -819,9 +819,9 @@ class DifferenceImageTemplateInfo(pydantic.BaseModel, ser_json_inf_nan="constant
 
         Returns
         -------
-        fields : `list` [ `~lsst.images.ReportField` ]
+        fields : `list` [ `~tadpl.ReportField` ]
             The `_HOISTABLE_REPORT_VALUES` that every template shares.
-        table : `~lsst.images.ReportTable`
+        table : `~tadpl.ReportTable`
             One row per template.
 
         Notes
