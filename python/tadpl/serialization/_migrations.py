@@ -88,18 +88,28 @@ def migration(schema_name: str, from_major: int) -> Callable[[Migration], Migrat
     Raises
     ------
     RuntimeError
-        If a migration is already registered for this schema and major.
+        If a different migration is already registered for this schema and
+        major.
 
     Notes
     -----
     The function receives the raw on-disk tree as a `dict` and may mutate and
     return it.  It must not set ``schema_version``; the caller does that as it
     chains steps.
+
+    A function replaces the one registered for its schema and major when the
+    two have the same module and qualified name, as the functions of a module
+    that is executed again do (a module dropped from `sys.modules` and
+    imported a second time).
     """
 
     def register(func: Migration) -> Migration:
         key = (schema_name, from_major)
-        if (existing := _MIGRATIONS.get(key)) is not None and existing is not func:
+        existing = _MIGRATIONS.get(key)
+        if existing is not None and (existing.__module__, existing.__qualname__) != (
+            func.__module__,
+            func.__qualname__,
+        ):
             raise RuntimeError(
                 f"A migration for {schema_name!r} major {from_major} is already registered to "
                 f"{existing.__qualname__}; refusing to replace it with {func.__qualname__}."
