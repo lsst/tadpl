@@ -50,6 +50,11 @@ cell_coadd = "tadpl.cells._coadd:CellCoaddSerializationModel"
 cell_psf = "tadpl.cells._psf:CellPointSpreadFunctionSerializationModel"
 coadd_provenance = "tadpl.cells._provenance:CoaddProvenanceSerializationModel"
 
+[project.entry-points."tadpl.minifiers"]
+cell_coadd = "tadpl.tests._minify_for_fixtures:_subset_cell_coadd"
+difference_image = "tadpl.tests._minify_for_fixtures:_subset_difference_image"
+visit_image = "tadpl.tests._minify_for_fixtures:_subset_visit_image"
+
 [project.optional-dependencies]
 test = [
     "pytest >= 7.4",

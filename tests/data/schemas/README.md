@@ -61,3 +61,6 @@ subset, and writes it back as JSON:
     "
 
 `CellCoadd` regeneration works with just this package installed; `VisitImage` needs a full Rubin environment so the real PSF can be read.
+
+How to subset an object depends on its type, so the package that defines a schema supplies the function that does it, as an entry point in the `tadpl.minifiers` group named after the schema.
+The entry point loads a callable that takes the object read from the archive and returns a smaller object of the same type.

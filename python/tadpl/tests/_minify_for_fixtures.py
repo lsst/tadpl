@@ -19,7 +19,18 @@ that exercises the full read path.  The ``cell_coadd`` ``as_shipped``
 fixture was also written by this helper, but it preserves the bytes of a
 shipped file and is never regenerated.
 
-Per top-level type the subset rule is:
+How to subset an object depends on its type.  The function that does it is
+found through an entry point in the ``tadpl.minifiers`` group, named after the
+schema it handles, so another package can supply the minifier for a type it
+defines::
+
+    [project.entry-points."tadpl.minifiers"]
+    my_image = "my_package.fixtures:minify_my_image"
+
+A minifier is a callable that takes the object read from the archive and
+returns a small object of the same type.
+
+For the types defined in this package the subset rule is:
 
   VisitImage   Crop the image/mask/variance planes to a small (~16x16)
                corner, keeping the real single-instance structures (PSF
@@ -96,6 +107,7 @@ from __future__ import annotations
 
 __all__ = ("minify",)
 
+import importlib.metadata
 import os
 from collections.abc import Callable
 from typing import Any, cast
@@ -112,7 +124,7 @@ from .._transforms._ast import PolyMap
 from ..cells import CellCoadd, CellField, CellPointSpreadFunction, CoaddProvenance
 from ..convolution_kernels import ImageBasisConvolutionKernel
 from ..psfs import PiffWrapper
-from ..serialization import read_archive
+from ..serialization import open_archive
 from ._creation import make_random_sky_projection
 
 # Default morph parameters for CellCoadd.  ``CELL_SIZE`` should divide the
@@ -148,8 +160,12 @@ _PSF_INTERP_ORDER = 0
 _PROJECTION_LINEAR_APPROX_TOL = 1e-8
 
 
+_MINIFIER_ENTRY_POINT_GROUP = "tadpl.minifiers"
+"""Entry point group for the functions that subset one type of object."""
+
+
 def minify(in_path: str, out_path: str) -> None:
-    """Read a real archive at ``in_path``, take a small subset, and write JSON.
+    """Read a real archive at ``in_path``, take a small subset, and write it.
 
     Parameters
     ----------
@@ -166,27 +182,33 @@ def minify(in_path: str, out_path: str) -> None:
     ValueError
         If the file extension is not recognised.
     NotImplementedError
-        If the top-level type is not one this helper knows how to subset.
+        If no minifier is registered for the schema of the file.
+    RuntimeError
+        If more than one minifier is registered for the schema of the file.
     """
-    obj = read_archive(in_path)
-    subsetter = _dispatch(obj)
-    subset = subsetter(obj)
+    with open_archive(in_path) as reader:
+        schema_name = reader.info.schema_name
+        minifier = _load_minifier(schema_name)
+        obj = reader.read()
+    subset = minifier(obj)
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     subset.write(out_path)
 
 
-def _dispatch(image: Any) -> Callable[[Any], Any]:
-    """Return the relevant subsetter for this image object."""
-    match image:
-        case DifferenceImage():  # this branch needs to go first, as DifferenceImage subclasses VisitImage
-            return _subset_difference_image
-        case VisitImage():
-            return _subset_visit_image
-        case CellCoadd():
-            return _subset_cell_coadd
+def _load_minifier(schema_name: str) -> Callable[[Any], Any]:
+    """Return the minifier registered for the schema with the given name."""
+    entry_points = list(importlib.metadata.entry_points(group=_MINIFIER_ENTRY_POINT_GROUP, name=schema_name))
+    match entry_points:
+        case []:
+            raise NotImplementedError(f"No minifier is registered for schema {schema_name!r}.")
+        case [entry_point]:
+            return entry_point.load()
         case _:
-            raise NotImplementedError(f"No minify rule for image of type {type(image)}.")
+            providers = ", ".join(entry_point.value for entry_point in entry_points)
+            raise RuntimeError(
+                f"More than one minifier is registered for schema {schema_name!r}: {providers}."
+            )
 
 
 # -- VisitImage ------------------------------------------------------------

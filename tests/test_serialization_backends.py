@@ -16,6 +16,7 @@ import io
 import os
 import sys
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import numpy as np
@@ -101,8 +102,8 @@ def test_backend_for_path_unknown_raises() -> None:
 def test_minify_unsupported_schema_uses_shared_dispatch(tmp_path: Path) -> None:
     """Verify minify resolves backend and schema via the shared APIs.
 
-    Reaching the 'no subsetter' error proves backend_for_path and
-    get_basic_info ran and detected schema_name 'image'.
+    Reaching the 'no minifier' error proves the archive was opened and its
+    schema name 'image' was detected.
     """
     from tadpl.tests._minify_for_fixtures import minify
 
@@ -112,6 +113,55 @@ def test_minify_unsupported_schema_uses_shared_dispatch(tmp_path: Path) -> None:
     with pytest.raises(NotImplementedError) as exc_info:
         minify(src, out)
     assert "image" in str(exc_info.value)
+
+
+def _take_corner(image: Image) -> Image:
+    """Return a copy of the lower-left 2x2 corner of an image."""
+    return image[Box.factory[0:2, 0:2]].copy()
+
+
+class _FakeMinifierEntryPoint:
+    """Stand-in for an entry point in the ``tadpl.minifiers`` group."""
+
+    def __init__(self, value: str) -> None:
+        self.value = value
+
+    def load(self) -> Any:
+        return _take_corner
+
+
+def test_minify_uses_registered_minifier(tmp_path: Path) -> None:
+    """Verify minify applies the minifier registered for the file's schema."""
+    from tadpl.tests._minify_for_fixtures import minify
+
+    src = os.path.join(tmp_path, "plain.fits")
+    out = os.path.join(tmp_path, "nested", "plain.json")
+    array = np.arange(16, dtype=np.float32).reshape(4, 4)
+    images_fits.write(Image(array, bbox=Box.factory[0:4, 0:4]), src)
+    fake = _FakeMinifierEntryPoint("some.package:take_corner")
+    with mock.patch("importlib.metadata.entry_points", return_value=[fake]) as entry_points:
+        minify(src, out)
+    entry_points.assert_called_once_with(group="tadpl.minifiers", name="image")
+    result = Image.read(out)
+    assert result.bbox == Box.factory[0:2, 0:2]
+    np.testing.assert_array_equal(result.array, array[0:2, 0:2])
+
+
+def test_minify_rejects_duplicate_minifiers(tmp_path: Path) -> None:
+    """Verify two packages registering a minifier for one schema is an error
+    that names both.
+    """
+    from tadpl.tests._minify_for_fixtures import minify
+
+    src = os.path.join(tmp_path, "plain.fits")
+    images_fits.write(Image(np.zeros((4, 4), dtype=np.float32), bbox=Box.factory[0:4, 0:4]), src)
+    fakes = [
+        _FakeMinifierEntryPoint("first.package:minify"),
+        _FakeMinifierEntryPoint("second.package:minify"),
+    ]
+    with mock.patch("importlib.metadata.entry_points", return_value=fakes):
+        with pytest.raises(RuntimeError, match="first.package:minify.*second.package:minify"):
+            minify(src, os.path.join(tmp_path, "plain.json"))
 
 
 def test_backend_for_name() -> None:
