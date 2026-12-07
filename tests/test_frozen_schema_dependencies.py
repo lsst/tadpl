@@ -75,7 +75,7 @@ class _FinalLeaf(ArchiveTree):
 class _FinalInheritsDev(_DevLeaf):
     """Finalized schema that inherits from a development schema.
 
-    The ``cell_coadd`` / ``masked_image`` shape.
+    The shape of a finalized schema that subclasses ``masked_image``.
     """
 
     SCHEMA_NAME: ClassVar[str] = "frozen_schema_deps_test_inherits_dev"

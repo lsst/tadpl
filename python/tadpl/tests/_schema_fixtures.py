@@ -144,7 +144,7 @@ def current_fixture_path(directory: Path, name: str, *, variant: str | None = No
     directory
         Directory holding the fixture tree.
     name
-        Schema name, e.g. ``visit_image``.
+        Schema name, e.g. ``masked_image``.
     variant
         Variant name, or `None` for the base fixture.
 

@@ -49,22 +49,17 @@ _SCHEMA_ENTRY_POINT_GROUP = "tadpl.schemas"
 """Entry point group for third-party serialization-model providers."""
 
 _BUILTIN_SCHEMA_PROVIDERS: dict[str, str] = {
-    "cell_aperture_correction_map": (
-        "tadpl.cells._aperture_corrections:CellApertureCorrectionMapSerializationModel"
+    "gaussian_psf": "tadpl.psfs._gaussian:GaussianPSFSerializationModel",
+    "image_basis_convolution_kernel": (
+        "tadpl.convolution_kernels:ImageBasisConvolutionKernelSerializationModel"
     ),
-    "cell_coadd": "tadpl.cells._coadd:CellCoaddSerializationModel",
-    "cell_psf": "tadpl.cells._psf:CellPointSpreadFunctionSerializationModel",
-    "coadd_provenance": "tadpl.cells._provenance:CoaddProvenanceSerializationModel",
+    "piff_psf": "tadpl.psfs._piff:PiffSerializationModel",
 }
 """Schema providers owned by this package but not imported by ``tadpl``.
 
-These duplicate the package's own ``tadpl.schemas`` entry points so
-source-tree use via ``PYTHONPATH=python`` has the same lazy-import behavior as
-an installed distribution with entry point metadata.
-
-Schemas whose model classes are imported unconditionally by ``tadpl`` do
-not need built-in providers or entry points: their ``ArchiveTree`` subclass
-hooks register them before this lazy path is needed.
+Schemas whose model classes are imported unconditionally by ``tadpl`` do not
+need built-in providers or entry points: their ``ArchiveTree`` subclass hooks
+register them before this lazy path is needed.
 """
 
 
@@ -78,7 +73,7 @@ def class_for_schema(schema_name: str) -> type[ArchiveTree] | None:
     Parameters
     ----------
     schema_name
-        Schema name (e.g. ``"visit_image"``).
+        Schema name (e.g. ``"masked_image"``).
     """
     if (cls := _REGISTRY.get(schema_name)) is not None:
         return cls
@@ -230,7 +225,7 @@ def public_type_for_schema(schema_name: str) -> type | None:
     Parameters
     ----------
     schema_name
-        Schema name (e.g. ``"visit_image"``).
+        Schema name (e.g. ``"masked_image"``).
     """
     tree_cls = class_for_schema(schema_name)
     if tree_cls is None:

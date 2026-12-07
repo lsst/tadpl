@@ -45,7 +45,7 @@ def _link_map(schema: dict[str, Any], available_stems: set[str]) -> dict[str, st
     Nested `~tadpl.serialization.ArchiveTree` models carry their
     canonical URL in the ``x-lsst-schema-url`` key of their ``$defs`` entry
     (``$id`` would start a new resolution scope), so a composite schema's
-    page can hyperlink directly to its sub-schemas (e.g. ``visit_image`` →
+    page can hyperlink directly to its sub-schemas (e.g. ``masked_image`` →
     ``mask``): a relative page reference when the sub-schema is hosted on
     this site, or its absolute URL when it is published elsewhere.
     """

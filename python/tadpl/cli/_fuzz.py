@@ -161,7 +161,7 @@ def _fuzz_file(
     kwargs: dict[str, Any] = {}
     if backend_for_path(str(out_path)).name == "fits":
         # tile_shape stays None unless overridden, so each object's natural
-        # tiling applies (cell for CellCoadd, astropy default otherwise); an
+        # tiling applies (astropy's default unless the type chooses one); an
         # explicit override aligns the FITS tiles with the shuffle blocks.
         fits_tile = block_shape if tile_override is not None else None
         kwargs["compression_options"] = _compression_options(fits_tile, quantize_level)

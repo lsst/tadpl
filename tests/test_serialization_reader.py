@@ -15,15 +15,18 @@ import contextlib
 import os
 from pathlib import Path
 
+import astropy.units as u
+import numpy as np
 import pytest
 
-from tadpl import VisitImage
+from tadpl import GeneralFrame, Image, MaskedImage, MaskPlane, MaskSchema
 from tadpl import fits as images_fits
 from tadpl import json as images_json
+from tadpl._masked_image import MaskedImageSerializationModel
 from tadpl.fits import FitsInputArchive
 from tadpl.json import JsonInputArchive
 from tadpl.serialization import ArchiveTree, read_archive
-from tadpl.tests import current_fixture_path
+from tadpl.tests import make_random_sky_projection
 
 try:
     import h5py  # noqa: F401
@@ -37,14 +40,17 @@ except ImportError:
 
 skip_no_h5py = pytest.mark.skipif(not HAVE_H5PY, reason="h5py is not installed")
 
-FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
-
 
 @pytest.fixture(scope="session")
-def visit_image() -> VisitImage:
-    """Return a VisitImage loaded once from the committed JSON fixture."""
-    path = current_fixture_path(FIXTURE_DIR, "visit_image")
-    return read_archive(path)  # type: ignore[return-value]
+def masked_image() -> MaskedImage:
+    """Return a small MaskedImage that has a sky projection."""
+    rng = np.random.default_rng(17)
+    image = Image(rng.normal(100.0, 8.0, size=(6, 8)), dtype=np.float64, unit=u.nJy, yx0=(5, 8))
+    return MaskedImage(
+        image,
+        mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is bad.")]),
+        sky_projection=make_random_sky_projection(rng, GeneralFrame(unit=u.pix), image.bbox),
+    )
 
 
 @contextlib.contextmanager
@@ -67,71 +73,71 @@ def count_opens(path: Path | str):
         builtins.open = real_open
 
 
-def test_fits_open_tree_yields_archive_tree_and_info(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_fits_open_tree_yields_archive_tree_and_info(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify FitsInputArchive.open_tree yields a live archive/tree/info
     triple.
     """
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     with FitsInputArchive.open_tree(path) as (archive, tree, info):
         assert isinstance(tree, ArchiveTree)
-        assert info.schema_name == "visit_image"
+        assert info.schema_name == "masked_image"
         proj = tree.deserialize_component("sky_projection", archive)
         assert proj is not None
 
 
-def test_fits_read_still_works(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_fits_read_still_works(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify read_archive() returns the deserialized object directly
     from a FITS file.
     """
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     result = read_archive(path)
-    assert type(result).__name__ == "VisitImage"
+    assert type(result).__name__ == "MaskedImage"
 
 
 @skip_no_h5py
-def test_ndf_open_tree_yields_archive_tree_and_info(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_ndf_open_tree_yields_archive_tree_and_info(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify NdfInputArchive.open_tree yields a live archive/tree/info
     triple.
     """
     path = tmp_path / "v.sdf"
-    images_ndf.write(visit_image, path)
+    images_ndf.write(masked_image, path)
     with NdfInputArchive.open_tree(path) as (archive, tree, info):
         assert isinstance(tree, ArchiveTree)
-        assert info.schema_name == "visit_image"
-        assert tree.deserialize_component("obs_info", archive) is not None
+        assert info.schema_name == "masked_image"
+        assert tree.deserialize_component("sky_projection", archive) is not None
 
 
 @skip_no_h5py
-def test_ndf_read_still_works(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_ndf_read_still_works(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify read_archive() returns the deserialized object directly
     from an NDF file.
     """
     path = tmp_path / "v.sdf"
-    images_ndf.write(visit_image, path)
-    assert type(read_archive(path)).__name__ == "VisitImage"
+    images_ndf.write(masked_image, path)
+    assert type(read_archive(path)).__name__ == "MaskedImage"
 
 
-def test_json_open_tree_yields_archive_tree_and_info(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_json_open_tree_yields_archive_tree_and_info(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify JsonInputArchive.open_tree yields a live archive/tree/info
     triple.
     """
     path = tmp_path / "v.json"
-    images_json.write(visit_image, path)
+    images_json.write(masked_image, path)
     with JsonInputArchive.open_tree(path) as (archive, tree, info):
         assert isinstance(tree, ArchiveTree)
-        assert info.schema_name == "visit_image"
+        assert info.schema_name == "masked_image"
         assert tree.deserialize_component("sky_projection", archive) is not None
 
 
-def test_json_read_still_works(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_json_read_still_works(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify read_archive() returns the deserialized object directly
     from a JSON file.
     """
     path = tmp_path / "v.json"
-    images_json.write(visit_image, path)
-    assert type(read_archive(path)).__name__ == "VisitImage"
+    images_json.write(masked_image, path)
+    assert type(read_archive(path)).__name__ == "MaskedImage"
 
 
 def _check_components_and_read(path: Path | str) -> None:
@@ -142,57 +148,56 @@ def _check_components_and_read(path: Path | str) -> None:
 
     with ser.open_archive(path) as reader:
         assert reader.get_component("sky_projection") is not None
-        assert reader.get_component("obs_info") is not None
+        assert reader.get_component("bbox") is not None
         full = reader.read()
-        assert type(full).__name__ == "VisitImage"
+        assert type(full).__name__ == "MaskedImage"
 
 
-def test_reader_api_components_and_read_fits(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_components_and_read_fits(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API exposes components and a full read for FITS."""
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     _check_components_and_read(path)
 
 
-def test_reader_api_components_and_read_json(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_components_and_read_json(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API exposes components and a full read for JSON."""
     path = tmp_path / "v.json"
-    images_json.write(visit_image, path)
+    images_json.write(masked_image, path)
     _check_components_and_read(path)
 
 
 @skip_no_h5py
-def test_reader_api_components_and_read_ndf(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_components_and_read_ndf(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API exposes components and a full read for NDF."""
     path = tmp_path / "v.sdf"
-    images_ndf.write(visit_image, path)
+    images_ndf.write(masked_image, path)
     _check_components_and_read(path)
 
 
-def test_reader_api_info(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_info(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API exposes correct schema info for a FITS file."""
     import tadpl.serialization as ser
 
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     with ser.open_archive(path) as reader:
-        assert reader.info.schema_name == "visit_image"
-        assert reader.info.schema_version == "1.1.0"
+        assert reader.info.schema_name == "masked_image"
+        assert reader.info.schema_version == MaskedImageSerializationModel.SCHEMA_VERSION
         assert isinstance(reader.metadata, dict)
 
 
-def test_reader_api_cls_match(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_cls_match(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API accepts cls= when the type matches."""
     import tadpl.serialization as ser
-    from tadpl import VisitImage
 
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
-    with ser.open_archive(path, cls=VisitImage) as reader:
-        assert isinstance(reader.read(), VisitImage)
+    images_fits.write(masked_image, path)
+    with ser.open_archive(path, cls=MaskedImage) as reader:
+        assert isinstance(reader.read(), MaskedImage)
 
 
-def test_reader_api_cls_mismatch_raises(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_cls_mismatch_raises(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API raises TypeError when cls= does not match the
     schema.
     """
@@ -200,13 +205,13 @@ def test_reader_api_cls_mismatch_raises(visit_image: VisitImage, tmp_path: Path)
     from tadpl import Mask
 
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     with pytest.raises(TypeError):
         with ser.open_archive(path, cls=Mask):
             pass
 
 
-def test_reader_api_unknown_component(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_unknown_component(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API raises InvalidComponentError for an unknown
     component name.
     """
@@ -214,34 +219,34 @@ def test_reader_api_unknown_component(visit_image: VisitImage, tmp_path: Path) -
     from tadpl.serialization import InvalidComponentError
 
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     with ser.open_archive(path) as reader:
         with pytest.raises(InvalidComponentError):
             reader.get_component("does_not_exist")
 
 
-def test_reader_api_use_after_close_raises(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_reader_api_use_after_close_raises(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify the Reader API raises RuntimeError when used after closing."""
     import tadpl.serialization as ser
 
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     with ser.open_archive(path) as reader:
         pass
     with pytest.raises(RuntimeError):
         reader.get_component("sky_projection")
 
 
-def test_fits_open_reads_file_once(visit_image: VisitImage, tmp_path: Path) -> None:
+def test_fits_open_reads_file_once(masked_image: MaskedImage, tmp_path: Path) -> None:
     """Verify serialization.open_archive() opens a FITS file exactly once
     regardless of component reads.
     """
     import tadpl.serialization as ser
 
     path = tmp_path / "v.fits"
-    images_fits.write(visit_image, path)
+    images_fits.write(masked_image, path)
     with count_opens(path) as count:
         with ser.open_archive(path) as reader:
             reader.get_component("sky_projection")
-            reader.get_component("obs_info")
+            reader.get_component("bbox")
     assert count[0] == 1

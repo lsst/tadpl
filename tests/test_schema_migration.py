@@ -170,10 +170,10 @@ def test_migration_gap_falls_through_a_left_to_right_union() -> None:
     ``ArchiveReadError`` derives from `RuntimeError`, which Pydantic does not
     treat as a failed union candidate; the gap raises a narrower exception
     that is also a `ValueError`, so Pydantic moves on to the next variant
-    instead of the whole union attempt failing.  This is the shape of
-    `~tadpl._visit_image.VisitImageSerializationModel.psf`: a
-    ``left_to_right`` union where an earlier variant may no longer accept an
-    older tree while a later one still matches it directly.
+    instead of the whole union attempt failing.  This is the shape of a
+    field that can hold any of several PSF types: a ``left_to_right`` union
+    where an earlier variant may no longer accept an older tree while a
+    later one still matches it directly.
     """
 
     class _Wrapper(pydantic.BaseModel):

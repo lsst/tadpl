@@ -15,9 +15,9 @@ from unittest import mock
 
 import pytest
 
-from tadpl import SkyProjection, VisitImage
+from tadpl import MaskedImage, SkyProjection
 from tadpl._image import ImageSerializationModel
-from tadpl._visit_image import VisitImageSerializationModel
+from tadpl._masked_image import MaskedImageSerializationModel
 from tadpl.serialization import ArchiveTree, _io, class_for_schema, public_type_for_schema
 from tadpl.serialization._io import _REGISTRY, register_schema_class
 
@@ -27,12 +27,12 @@ def test_unknown_returns_none() -> None:
     assert class_for_schema("does-not-exist") is None
 
 
-def test_visit_image_registered() -> None:
-    """Verify visit_image is registered and maps to
-    VisitImageSerializationModel.
+def test_masked_image_registered() -> None:
+    """Verify masked_image is registered and maps to
+    MaskedImageSerializationModel.
     """
-    cls = class_for_schema("visit_image")
-    assert cls is VisitImageSerializationModel
+    cls = class_for_schema("masked_image")
+    assert cls is MaskedImageSerializationModel
 
 
 def test_nested_image_registered() -> None:
@@ -50,7 +50,7 @@ def test_duplicate_registration_raises() -> None:
     raises RuntimeError.
     """
     # Re-registering the same class is a no-op.
-    register_schema_class(VisitImageSerializationModel)
+    register_schema_class(MaskedImageSerializationModel)
 
     # Defining a subclass that redeclares SCHEMA_NAME triggers
     # __pydantic_init_subclass__, which calls register_schema_class
@@ -58,8 +58,8 @@ def test_duplicate_registration_raises() -> None:
     # call raises RuntimeError.
     with pytest.raises(RuntimeError):
 
-        class _Imposter(VisitImageSerializationModel):  # type: ignore[misc]
-            SCHEMA_NAME: ClassVar[str] = "visit_image"
+        class _Imposter(MaskedImageSerializationModel):  # type: ignore[misc]
+            SCHEMA_NAME: ClassVar[str] = "masked_image"
             SCHEMA_VERSION: ClassVar[str] = "1.0.0"
 
 
@@ -67,7 +67,7 @@ def test_builtin_provider_loaded_on_miss() -> None:
     """Verify builtin schema providers are loaded lazily on a registry
     cache miss.
     """
-    schema_names = ("cell_aperture_correction_map", "cell_coadd", "cell_psf", "coadd_provenance")
+    schema_names = ("gaussian_psf", "image_basis_convolution_kernel", "piff_psf")
     saved = {schema_name: _REGISTRY.pop(schema_name, None) for schema_name in schema_names}
     try:
         for schema_name in schema_names:
@@ -90,7 +90,7 @@ def test_entry_point_provider_loaded_on_miss() -> None:
         SCHEMA_VERSION: ClassVar[str] = "1.0.0"
         MIN_READ_VERSION: ClassVar[int] = 1
 
-        def deserialize(self, archive: Any, **kwargs: Any) -> VisitImage:
+        def deserialize(self, archive: Any, **kwargs: Any) -> MaskedImage:
             raise AssertionError("not used")
 
     class _FakeEntryPoint:
@@ -117,10 +117,10 @@ def test_entry_point_provider_loaded_on_miss() -> None:
 
 
 def test_concrete_type() -> None:
-    """Verify public_type_for_schema returns VisitImage for the
-    visit_image schema.
+    """Verify public_type_for_schema returns MaskedImage for the
+    masked_image schema.
     """
-    assert public_type_for_schema("visit_image") is VisitImage
+    assert public_type_for_schema("masked_image") is MaskedImage
 
 
 def test_generic_in_memory_type() -> None:

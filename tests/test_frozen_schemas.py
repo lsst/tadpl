@@ -98,7 +98,7 @@ def test_available_schema_classes() -> None:
     names = [cls.SCHEMA_NAME for cls in classes]
     assert names == sorted(names)
     assert "image" in names
-    assert "cell_coadd" in names  # lazily-loaded built-in provider
+    assert "gaussian_psf" in names  # lazily-loaded built-in provider
 
 
 def test_available_schema_classes_excludes_foreign_modules() -> None:
@@ -199,8 +199,8 @@ def test_dump_schema_has_id_and_title() -> None:
 
 def test_dumped_schema_ids_match_declaring_class() -> None:
     """Verify every dumped schema's $id and title come from the declaring
-    class, not an inherited concrete schema (e.g. visit_image, which
-    subclasses masked_image).
+    class, not an inherited concrete schema (e.g. a schema that subclasses
+    masked_image).
     """
     for cls in available_schema_classes():
         schema = dump_schema(cls)

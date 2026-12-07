@@ -11,16 +11,14 @@
 
 from __future__ import annotations
 
-# This module is conceptually part of the 'cells' subpackage, but we don't
-# want the stuff in '_concrete_bounds' to depend on all of that.  So the
-# basic CellGrid and CellGridBounds objects are defined here, used in both
-# places, and exported from 'cells'.
+# This module is conceptually part of the 'cells' subpackage, but
+# '_concrete_bounds' must be able to import it without importing that
+# subpackage.  So the grid types are defined here and exported from 'cells'.
 
 __all__ = (
     "CellGrid",
     "CellGridBounds",
     "CellIJ",
-    "PatchDefinition",
 )
 
 import dataclasses
@@ -39,11 +37,9 @@ if TYPE_CHECKING:
     try:
         from lsst.cell_coadds import UniformGrid as LegacyUniformGrid
         from lsst.skymap import Index2D as LegacyIndex2D
-        from lsst.skymap import PatchInfo as LegacyPatchInfo
     except ImportError:
         type LegacyUniformGrid = Any  # type: ignore[no-redef]
         type LegacyIndex2D = Any  # type: ignore[no-redef]
-        type LegacyPatchInfo = Any  # type: ignore[no-redef]
 
 
 @dataclasses.dataclass(frozen=True, order=True)
@@ -386,48 +382,6 @@ class CellGridBounds(pydantic.BaseModel, frozen=True):
         compatibility with the `.Bounds` protocol.
         """
         return self
-
-
-class PatchDefinition(pydantic.BaseModel, frozen=True):
-    """Identifiers and geometry for a full patch."""
-
-    id: int = pydantic.Field(description="ID for the patch.")
-    index: SerializableYX[int] = pydantic.Field(description="2-d index of this patch within the tract.")
-    inner_bbox: Box = pydantic.Field(description="Inner bounding box of this patch.")
-    cells: CellGrid = pydantic.Field(description="Cell grid for the full patch.")
-
-    def __str__(self) -> str:
-        return (
-            f"id={self.id}, index=(y={self.index.y}, x={self.index.x}), "
-            f"inner_bbox={self.inner_bbox}, cells=({self.cells})"
-        )
-
-    @property
-    def outer_bbox(self) -> Box:
-        """The outer bounding box of this patch (`.Box`)."""
-        return self.cells.bbox
-
-    @staticmethod
-    def from_legacy_patch_info(patch_info: LegacyPatchInfo) -> PatchDefinition:
-        """Convert from a legacy `lsst.skymap.PatchInfo` object.
-
-        Parameters
-        ----------
-        patch_info
-            Legacy patch definition to convert.
-        """
-        index = patch_info.getIndex()
-        cell_extent = patch_info.getCellInnerDimensions()
-        cell_grid = CellGrid(
-            bbox=Box.from_legacy(patch_info.getOuterBBox()),
-            cell_shape=YX(y=cell_extent.y, x=cell_extent.x),
-        )
-        return PatchDefinition(
-            id=patch_info.getSequentialIndex(),
-            index=YX(y=index.y, x=index.x),
-            inner_bbox=Box.from_legacy(patch_info.getInnerBBox()),
-            cells=cell_grid,
-        )
 
 
 if TYPE_CHECKING:

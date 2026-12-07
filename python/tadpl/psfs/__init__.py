@@ -15,6 +15,5 @@ and detector.
 """
 
 from ._base import *
-from ._legacy import *
 from ._piff import *
 from ._gaussian import *

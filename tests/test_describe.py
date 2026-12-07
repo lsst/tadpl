@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import contextlib
 import io
-from pathlib import Path
 
+import astropy.units as u
 import numpy as np
 from rich.console import Console
 
@@ -22,7 +22,7 @@ from tadpl._geom import Box
 from tadpl._image import Image
 from tadpl._mask import Mask, MaskPlane, MaskSchema
 from tadpl._masked_image import MaskedImage
-from tadpl._observation_summary_stats import ObservationSummaryStats
+from tadpl._transforms import GeneralFrame
 from tadpl.describe import (
     DescribableMixin,
     DescribeOptions,
@@ -32,10 +32,7 @@ from tadpl.describe import (
     ReportTable,
     ReportValueGroup,
 )
-from tadpl.serialization import read_archive
-from tadpl.tests import current_fixture_path
-
-FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
+from tadpl.tests import make_random_sky_projection
 
 
 def test_report_model_defaults() -> None:
@@ -206,12 +203,21 @@ def test_public_api_importable_from_package() -> None:
         assert hasattr(images, name), name
 
 
-def test_visit_image_describe_nested() -> None:
-    """A deserialized VisitImage produces a nested report with WCS corners."""
-    path = current_fixture_path(FIXTURE_DIR, "visit_image")
-    visit_image = read_archive(path)
-    report = visit_image.describe()
-    assert report.type_name == "VisitImage"
+def _make_masked_image() -> MaskedImage:
+    """Return a small MaskedImage that has a sky projection."""
+    rng = np.random.default_rng(31)
+    image = Image(rng.normal(100.0, 8.0, size=(6, 8)), dtype=np.float64, unit=u.nJy, yx0=(5, 8))
+    return MaskedImage(
+        image,
+        mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is bad.")]),
+        sky_projection=make_random_sky_projection(rng, GeneralFrame(unit=u.pix), image.bbox),
+    )
+
+
+def test_masked_image_describe_nested() -> None:
+    """A MaskedImage produces a nested report with WCS corners."""
+    report = _make_masked_image().describe()
+    assert report.type_name == "MaskedImage"
     # Components appear as children.
     assert "image" in report.children
     assert "mask" in report.children
@@ -265,8 +271,7 @@ def test_composite_report_deduplicates_bbox_and_sky_projection() -> None:
     """Composite reports show bbox and sky_projection once, not per
     component.
     """
-    path = current_fixture_path(FIXTURE_DIR, "visit_image")
-    report = read_archive(path).describe()
+    report = _make_masked_image().describe()
 
     # The composite carries exactly one top-level bbox field and one
     # top-level sky_projection child.
@@ -293,17 +298,16 @@ def test_repr_str_do_not_trigger_detail() -> None:
 
 def test_composite_detail_propagates_to_mask_counts() -> None:
     """describe(detail=True) on a composite reaches the nested mask counts."""
-    path = current_fixture_path(FIXTURE_DIR, "visit_image")
-    visit_image = read_archive(path)
+    masked_image = _make_masked_image()
 
     # Cheap composite report: mask schema table has no counts column.
-    plain = visit_image.describe().children["mask"].children["schema"]
+    plain = masked_image.describe().children["mask"].children["schema"]
     plain_table = next(t for t in plain.tables if t.title == "Mask planes")
     assert "Set pixels" not in plain_table.columns
 
     # Detailed composite report: the nested mask schema gains the counts
     # column.
-    detailed = visit_image.describe(detail=True).children["mask"].children["schema"]
+    detailed = masked_image.describe(detail=True).children["mask"].children["schema"]
     table = next(t for t in detailed.tables if t.title == "Mask planes")
     assert table.columns[-1] == "Set pixels"
 
@@ -469,7 +473,7 @@ def test_rich_folds_the_child_heading_into_its_key() -> None:
 def test_rich_child_heading_prefers_the_title() -> None:
     """A child with a title is named by it rather than by its type."""
     report = Report(
-        type_name="VisitImage",
+        type_name="MaskedImage",
         children={"sky_projection": Report(type_name="SkyProjection", title="ICRS coordinates")},
     )
     console = Console(record=True, width=80, file=io.StringIO(), force_jupyter=False)
@@ -495,7 +499,7 @@ def test_emphasis_markup_styles_only_the_marked_spans() -> None:
     the inline form as well as in a heading.
     """
     report = Report(
-        type_name="VisitImage",
+        type_name="MaskedImage",
         children={
             "backgrounds": Report(
                 type_name="BackgroundMap",
@@ -534,21 +538,3 @@ def test_emphasis_markup_leaves_bare_asterisks_alone() -> None:
     # still content.
     report = Report(type_name="Field", summary="unit electron**2", emphasis_markup=True)
     assert report.to_str() == "unit electron**2"
-
-
-def test_summary_stats_corners_excluded_on_request() -> None:
-    """Excluding "corners" drops the sky corners but not the count."""
-    stats = ObservationSummaryStats(
-        psfSigma=2.5,
-        raCorners=(1.0, 2.0, 3.0, 4.0),
-        decCorners=(-1.0, -2.0, -3.0, -4.0),
-    )
-    full = stats.describe()
-    labels = {field.label for field in full.fields}
-    assert {"raCorners", "decCorners"} <= labels
-    trimmed = stats.describe(exclude=["corners"])
-    assert not {"raCorners", "decCorners"} & {field.label for field in trimmed.fields}
-    # The count covers what is set, not what was rendered, so it must not move.
-    assert trimmed.summary == full.summary
-    # Nothing else is dropped.
-    assert trimmed.value_groups == full.value_groups

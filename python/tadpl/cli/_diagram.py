@@ -128,9 +128,9 @@ def diagram(
 ) -> None:
     """Generate a composition diagram of a tadpl model.
 
-    Pass a schema name (e.g. ``visit-image`` or ``cell-coadd``) to diagram the
-    abstract model, or ``--from-file`` to diagram the concrete structure of a
-    serialized file, which collapses unions such as the PSF to the type
+    Pass a schema name (e.g. ``masked-image`` or ``background-map``) to
+    diagram the abstract model, or ``--from-file`` to diagram the concrete
+    structure of a serialized file, which collapses each union to the type
     actually stored.  Use ``--list`` to see the available schema names.
     """
     if list_models:

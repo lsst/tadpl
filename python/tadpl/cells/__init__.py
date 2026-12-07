@@ -9,8 +9,6 @@
 # Use of this source code is governed by a 3-clause BSD-style
 # license that can be found in the LICENSE file.
 
+"""Grids of rectangular cells, and bounds defined by sets of those cells."""
+
 from .._cell_grid import *
-from ._aperture_corrections import *
-from ._coadd import *
-from ._provenance import *
-from ._psf import *

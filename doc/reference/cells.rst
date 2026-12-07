@@ -1,5 +1,5 @@
-Cell-Based Coadds
-=================
+Cell Grids
+==========
 
 .. subpackage docs go in __init__.py, not here
 

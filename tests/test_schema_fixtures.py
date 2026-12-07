@@ -49,9 +49,7 @@ from tadpl.tests import (
 FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 SCHEMA_DIR = Path(__file__).parent.parent / "schemas"
 
-NO_FIXTURE = {
-    "psfex_psf": "needs PSFEx data this package cannot construct",
-}
+NO_FIXTURE: dict[str, str] = {}
 """Schemas allowed to have no fixture, with the reason each.
 
 Kept beside ``_DEVELOPMENT_SCHEMAS`` in style: an explicit list, so adding a
@@ -238,8 +236,8 @@ def test_fixture_conforms_to_its_schema_document(fixture: SchemaFixture) -> None
 def test_fixture_deserializes(fixture: SchemaFixture) -> None:
     """Verify the tree yields its in-memory object where deps allow.
 
-    A fixture whose deserialization needs an optional dependency (Piff,
-    PSFEx, lsst.afw) raises ArchiveReadError at the point of use rather than
+    A fixture whose deserialization needs an optional dependency (such as
+    Piff) raises ArchiveReadError at the point of use rather than
     at read time, so that outcome is accepted here.
     """
     try:

@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from lsst.utils.introspection import get_full_type_name
-from tadpl import Box, Image, VisitImage
+from tadpl import Box, Image, MaskedImage
 from tadpl.serialization import ArchiveReadError, read_archive, write_archive
 from tadpl.tests import current_fixture_path, iter_schema_fixtures
 
@@ -45,20 +45,9 @@ FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 # lookup against itself.  Keying by name and variant rather than by file name
 # keeps the table stable across version bumps.
 EXPECTED_TYPES: dict[tuple[str, str | None], str] = {
-    ("aperture_correction_map", None): "dict",
     ("background_map", None): "tadpl.BackgroundMap",
-    ("camera_frame_set", None): "tadpl.cameras.CameraFrameSet",
-    ("cell_aperture_correction_map", None): "dict",
-    ("cell_coadd", "as_shipped"): "tadpl.cells.CellCoadd",
-    ("cell_coadd", "canonical"): "tadpl.cells.CellCoadd",
-    ("cell_coadd", "dp2"): "tadpl.cells.CellCoadd",
-    ("cell_psf", None): "tadpl.cells.CellPointSpreadFunction",
     ("chebyshev_field", None): "tadpl.fields.ChebyshevField",
-    ("coadd_provenance", None): "tadpl.cells.CoaddProvenance",
     ("color_image", None): "tadpl.ColorImage",
-    ("detector", None): "tadpl.cameras.Detector",
-    ("difference_image", "dp2"): "tadpl.DifferenceImage",
-    ("difference_image", "template_inputs"): "tadpl.DifferenceImage",
     ("gaussian_psf", None): "tadpl.psfs.GaussianPointSpreadFunction",
     ("image", None): "tadpl.Image",
     (
@@ -67,26 +56,22 @@ EXPECTED_TYPES: dict[tuple[str, str | None], str] = {
     ): "tadpl.convolution_kernels.ImageBasisConvolutionKernel",
     ("mask", None): "tadpl.Mask",
     ("masked_image", None): "tadpl.MaskedImage",
-    ("observation_summary_stats", None): "tadpl.ObservationSummaryStats",
     ("piff_psf", None): "tadpl.psfs.PiffWrapper",
     ("product_field", None): "tadpl.fields.ProductField",
     ("sky_projection", None): "tadpl.SkyProjection",
     ("spline_field", None): "tadpl.fields.SplineField",
     ("sum_field", None): "tadpl.fields.SumField",
     ("transform", None): "tadpl.Transform",
-    ("visit_image", None): "tadpl.VisitImage",
-    ("visit_image", "dp1"): "tadpl.VisitImage",
-    ("visit_image", "dp2"): "tadpl.VisitImage",
 }
 
 
-def test_generic_read_visit_image_json() -> None:
-    """Verify read_archive() on a visit_image JSON fixture returns a
-    VisitImage.
+def test_generic_read_masked_image_json() -> None:
+    """Verify read_archive() on a masked_image JSON fixture returns a
+    MaskedImage.
     """
-    path = current_fixture_path(FIXTURE_DIR, "visit_image")
+    path = current_fixture_path(FIXTURE_DIR, "masked_image")
     result = read_archive(path)
-    assert isinstance(result, VisitImage)
+    assert isinstance(result, MaskedImage)
 
 
 def test_generic_read_image_json() -> None:

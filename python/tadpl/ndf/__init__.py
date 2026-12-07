@@ -47,7 +47,7 @@ Since the NDF data model has a subset that is compatible with the
 `~tadpl.MaskedImage` with full data, variance, mask, WCS, and FITS
 header support, although of course any extensions will be ignored.
 
-For more complex image types such as `tadpl.VisitImage` the LSST
+For image types that hold more than a `~tadpl.MaskedImage` the LSST
 components are stored in the ``.MORE.LSST`` extension, including the ``JSON``
 component containing the Pydantic models. Data arrays are represented as
 NDFs in the ``.MORE.LSST`` extension and referenced by path from the JSON.
