@@ -10,7 +10,10 @@
 # license that can be found in the LICENSE file.
 from __future__ import annotations
 
+import importlib
 import importlib.metadata
+import sys
+from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
@@ -62,6 +65,40 @@ def test_duplicate_registration_raises() -> None:
         class _Imposter(MaskedImageSerializationModel):  # type: ignore[misc]
             SCHEMA_NAME: ClassVar[str] = "masked_image"
             SCHEMA_VERSION: ClassVar[str] = "1.0.0"
+
+
+def test_reexecuted_module_registers_its_class_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify a module that is executed again, as it is when it has been
+    dropped from `sys.modules` and is imported a second time, replaces the
+    class it registered.
+    """
+    module_name = "_reexecuted_schema_test_module"
+    schema_name = "_reexecuted_schema_test"
+    (tmp_path / f"{module_name}.py").write_text(
+        "from typing import Any, ClassVar\n"
+        "\n"
+        "from tadpl.serialization import ArchiveTree\n"
+        "\n"
+        "\n"
+        "class Tree(ArchiveTree):\n"
+        f"    SCHEMA_NAME: ClassVar[str] = {schema_name!r}\n"
+        "    SCHEMA_VERSION: ClassVar[str] = '1.0.0'\n"
+        "    MIN_READ_VERSION: ClassVar[int] = 1\n"
+        "\n"
+        "    def deserialize(self, archive: Any, **kwargs: Any) -> Any:\n"
+        "        raise AssertionError('not used')\n"
+    )
+    monkeypatch.syspath_prepend(tmp_path)
+    try:
+        first = importlib.import_module(module_name).Tree
+        assert class_for_schema(schema_name) is first
+        del sys.modules[module_name]
+        second = importlib.import_module(module_name).Tree
+        assert second is not first
+        assert class_for_schema(schema_name) is second
+    finally:
+        sys.modules.pop(module_name, None)
+        _REGISTRY.pop(schema_name, None)
 
 
 def test_builtin_provider_loaded_on_miss() -> None:
