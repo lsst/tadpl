@@ -32,6 +32,7 @@ dependencies = [
     "scipy >= 1.13",
     "lsst-daf-butler",
     "lsst-resources",
+    "lsst-utils",
     "starlink-pyast >=4.0.0",
     "shapely >= 2.1",
 ]
@@ -233,7 +234,7 @@ warn_redundant_casts = true
 plugins = "pydantic.mypy"
 
 [[tool.mypy.overrides]]
-module = ["fsspec.*", "astropy.*", "compression.*", "frozendict.*", "galsim.*", "h5py.*", "piff.*", "lsst.*", "starlink.*", "zstandard.*"]
+module = ["fsspec.*", "astropy.*", "compression.*", "galsim.*", "h5py.*", "piff.*", "lsst.*", "starlink.*", "zstandard.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
