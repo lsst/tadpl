@@ -122,7 +122,7 @@ Other deferred items
   Currently this is only a review-time discipline.
 
 - **Schema hosting.**
-  The ``schema_url`` values follow the ``https://images.lsst.io/schemas/<name>-<version>`` pattern but need not resolve to a fetchable document yet.
+  The ``schema_url`` values follow the ``{SCHEMA_URL_BASE}/<name>-<version>`` pattern but need not resolve to a fetchable document yet.
 
 - **Forensic version stamping.**
   Record upstream package versions (e.g. ``astro_metadata_translator.__version__``) and/or ``tadpl.__version__`` into the tree ``metadata`` (or the FITS primary header) at write time, useful if embedded external models drift more often than expected.

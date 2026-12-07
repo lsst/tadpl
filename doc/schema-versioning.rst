@@ -52,7 +52,7 @@ The data-model version fields
 `~tadpl.serialization.ArchiveTree` declares three class-level constants on every concrete subclass:
 
 ``SCHEMA_NAME``
-   The lowercase, hyphen-free schema name (e.g. ``image``, ``cell_coadd``, ``piff_psf``).
+   The lowercase, hyphen-free schema name (e.g. ``image``, ``masked_image``, ``piff_psf``).
    Used to build the schema URL and the JSON Schema title.
 
 ``SCHEMA_VERSION``
@@ -81,7 +81,8 @@ URL scheme
 
    {SCHEMA_URL_BASE}/<schema-name>-<major>.<minor>.<patch>
 
-where ``SCHEMA_URL_BASE`` is a class-level constant that defaults to ``https://images.lsst.io/schemas`` for the schemas this package owns.
+where ``SCHEMA_URL_BASE`` is a class-level constant that defaults to ``https://tadpl.lsst.io/schemas``.
+The schemas of this package that were first published as part of ``lsst.images`` set it to ``https://images.lsst.io/schemas``, so the URL written for them, such as the one for ``image`` above, never changes.
 External packages providing their own schemas override it so their URLs are minted under a documentation site they control; readers accept any ``http(s)`` URL whose final directory is ``schemas``, without restricting the host.
 The same URL appears in the FITS ``DATAMODL`` keyword and the NDF ``.MORE.LSST.DATA_MODEL`` component so the data model is visible to tooling without parsing the JSON tree.
 The URL resolves to a generated documentation page for that schema version, with the raw JSON Schema document published alongside it at ``{schema_url}.json``; see :ref:`tadpl-frozen-schemas`.
@@ -185,8 +186,8 @@ A migration is a per-schema function that rewrites an on-disk tree from one majo
        return register
 
 
-   @migration("visit_image", 1)
-   def _visit_image_1_to_2(data: dict[str, Any]) -> dict[str, Any]:
+   @migration("my_image", 1)
+   def _my_image_1_to_2(data: dict[str, Any]) -> dict[str, Any]:
        # v2 renamed photo_calib -> photometric_scaling; morph the v1 tree.
        data["photometric_scaling"] = data.pop("photo_calib", None)
        return data
@@ -232,7 +233,7 @@ Migration itself runs in a ``mode="before"`` validator declared on `~tadpl.seria
        return data
 
 The gate at ``name not in _MIGRATABLE_NAMES`` checks only whether *this* schema has registered a migration, independent of its major and independent of whether some other, unrelated schema has registered one — a schema with no migration of its own always falls through to ordinary Pydantic validation, whatever major it is at.
-``_MigrationGapError`` is a narrow exception deriving from both `~tadpl.serialization.ArchiveReadError` and `ValueError`: Pydantic only treats a `ValueError` (or `TypeError` or `AssertionError`) raised by a validator as "this candidate failed, try the next one" in a discriminated union, so a plain `RuntimeError`-only ``ArchiveReadError`` would abort a union read (e.g. ``VisitImageSerializationModel.psf``) entirely instead of falling through to a variant that does match.
+``_MigrationGapError`` is a narrow exception deriving from both `~tadpl.serialization.ArchiveReadError` and `ValueError`: Pydantic only treats a `ValueError` (or `TypeError` or `AssertionError`) raised by a validator as "this candidate failed, try the next one" in a discriminated union, so a plain `RuntimeError`-only ``ArchiveReadError`` would abort a union read (e.g. the ``psf`` field of the ``visit_image`` schema of ``lsst.images``) entirely instead of falling through to a variant that does match.
 Deriving from both fixes that, at a cost: Pydantic wraps *any* validator-raised `ValueError` into its own `pydantic.ValidationError` (itself a `ValueError`) at the boundary of whichever model is being validated, whether or not a union is involved, so a caller reading a schema with a genuine migration gap at the top level sees a `pydantic.ValidationError` rather than a bare ``ArchiveReadError`` — its message still names the missing step, and this is the same tradeoff already accepted for other schema-incompatibility failures (see :ref:`tadpl-schema-fixtures`, where both exception types are treated as an equally valid "this shape is rejected").
 Every failure this validator can raise carries the same dual nature for the same reason: a missing stamp, an unparsable one (``_parse_on_disk_major``, distinct from ``_parse_major`` precisely so that a malformed in-code ``SCHEMA_VERSION`` stays a plain `RuntimeError` a union cannot swallow), and a migration gap.
 This matters most for an unparsable stamp, because the parse happens before any field validation and so runs for every migratable variant a union tries, including ones the payload does not belong to.
@@ -262,7 +263,7 @@ Callers should treat the two alike, as :ref:`tadpl-schema-versioning-embedded-ex
 
 The wrapping is deliberate rather than incidental.
 The gap error derives from both `~tadpl.serialization.ArchiveReadError` and `ValueError`, because Pydantic only treats a `ValueError` as a failed union member.
-Without that, raising inside a plain union — such as the ``psf`` field of ``visit_image``, which tries its variants left to right — would abort the whole union instead of moving to the next variant, so a file whose PSF matched a *later* variant would become unreadable as soon as an *earlier* variant's schema gained a major.
+Without that, raising inside a plain union — such as the ``psf`` field of the ``visit_image`` schema of ``lsst.images``, which tries its variants left to right — would abort the whole union instead of moving to the next variant, so a file whose PSF matched a *later* variant would become unreadable as soon as an *earlier* variant's schema gained a major.
 A validator cannot tell whether it is the read's true target or merely a union candidate being tried, so the same exception has to serve both cases.
 
 Migration validation context
@@ -279,8 +280,9 @@ Frozen schema files
 ===================
 
 The JSON Schema for every serialization model is committed to the ``schemas/`` directory at the top of the repository as ``{name}/{name}-{version}.json``.
-These files are the published source of truth for the canonical schema URLs: the documentation build generates one page per file at ``https://images.lsst.io/schemas/{name}-{version}``, with a field table, a composition diagram, and the raw JSON published alongside at ``https://images.lsst.io/schemas/{name}-{version}.json``.
-The versionless URL ``https://images.lsst.io/schemas/{name}`` resolves to a per-schema index listing every published version, which is also how the version pages are grouped in the site navigation.
+These files are the published source of truth for the canonical schema URLs: the documentation build generates one page per file at ``https://tadpl.lsst.io/schemas/{name}-{version}``, with a field table, a composition diagram, and the raw JSON published alongside at ``https://tadpl.lsst.io/schemas/{name}-{version}.json``.
+The versionless URL ``https://tadpl.lsst.io/schemas/{name}`` resolves to a per-schema index listing every published version, which is also how the version pages are grouped in the site navigation.
+The documentation of ``lsst.images`` publishes the same documents for the schemas whose URLs are under ``https://images.lsst.io/schemas``.
 
 A schema still under development carries a PEP 440 development-release suffix on its ``SCHEMA_VERSION``, e.g. ``1.0.0.dev0``.
 A development schema is never frozen, published, or documented, and writing a file that contains one emits a ``DevelopmentSchemaWarning``; it may be changed in place freely.
@@ -292,7 +294,7 @@ Composition and version cascades
 
 A frozen schema inlines the sub-schemas of every embedded `~tadpl.serialization.ArchiveTree` model, pinning the exact sub-schema versions its writer emits.
 Which *older* sub-schema versions a reader accepts is not recorded in the schema document, because that is a property of the reader code and the per-node ``min_read_version`` gate described above.
-Consequently a version bump in an embedded schema (e.g. ``sky_projection``) changes the frozen document of every schema that embeds it (e.g. ``visit_image``), and after the first data release those containing schemas must take a minor bump of their own even though their fields did not change.
+Consequently a version bump in an embedded schema (e.g. ``sky_projection``) changes the frozen document of every schema that embeds it (e.g. ``masked_image``, and ``visit_image`` in ``lsst.images``), and after the first data release those containing schemas must take a minor bump of their own even though their fields did not change.
 ``schemas write`` identifies exactly which containing schemas are affected.
 
 Freeze order
@@ -310,7 +312,7 @@ The check runs when a frozen file is first written rather than on every run, so 
 ``test_shipped_schemas_have_no_development_dependencies`` asserts the invariant across the whole schema set instead.
 
 Editing a schema that a finalized schema inherits from changes the subclass's frozen document, and ``test_committed_frozen_schemas_are_current`` reports the subclass.
-An edit to ``masked_image`` therefore surfaces as a ``cell_coadd`` failure with the ``cell_coadd`` model unchanged; ``schema_dependencies`` finds which dependency moved.
+An edit to ``masked_image`` therefore surfaces in ``lsst.images`` as a ``cell_coadd`` failure with the ``cell_coadd`` model unchanged; ``schema_dependencies`` finds which dependency moved.
 
 .. _tadpl-schema-fixtures:
 
@@ -342,7 +344,7 @@ Why ``refresh`` stays strict
 ``refresh_schema_fixtures`` refuses to rewrite a fixture at a finalized version, raising `~tadpl.tests.SchemaFixtureError` rather than silently updating it; the remedy it names is bumping ``SCHEMA_VERSION``, not editing the frozen fixture in place.
 It stays strict even when a finalized fixture is genuinely stale, because fixture drift is the *only* signal available when a writer switches which union branch it emits: that kind of change leaves the JSON Schema document byte-identical, so relaxing ``refresh`` to accept "the schema document didn't change" would remove the one thing that would ever catch it.
 Correcting such a fixture is therefore a deliberate, reviewed, by-hand act.
-Two were corrected that way once (``cell_psf-1.0.0`` and ``cell_aperture_correction_map-1.0.0``, which still spelled ``cell_shape`` as ``[4, 4]`` after the writer began emitting ``{"y": 4, "x": 4}``), against `~tadpl.serialization.check_frozen_schemas` confirming no finalized model had changed.
+Two fixtures of ``lsst.images`` were corrected that way once (``cell_psf-1.0.0`` and ``cell_aperture_correction_map-1.0.0``, which still spelled ``cell_shape`` as ``[4, 4]`` after the writer began emitting ``{"y": 4, "x": 4}``), against `~tadpl.serialization.check_frozen_schemas` confirming no finalized model had changed.
 
 What the checks prove
 ----------------------
@@ -360,7 +362,7 @@ Variants
 
 A variant is a further fixture of the same schema at the same version, marked by a ``-{variant}`` suffix on the filename; variant names match ``[a-z0-9_]+``.
 Variants exist because one exemplar cannot express every branch of a composite model's optional and union fields, and because a fixture derived from a real file should sit beside a synthetic one rather than replace it.
-``visit_image`` shows both: its synthetic base fixture takes the ``gaussian_psf`` branch of the ``psf`` union, while its ``dp1`` and ``dp2`` variants come from real files and take the ``piff_psf`` branch.
+The ``visit_image`` schema of ``lsst.images`` shows both: its synthetic base fixture takes the ``gaussian_psf`` branch of the ``psf`` union, while its ``dp1`` and ``dp2`` variants come from real files and take the ``piff_psf`` branch.
 
 Every check applies to each variant independently, and the machinery tracks variants separately end to end: ``refresh`` seeds a missing fixture per variant from the newest existing version of that same variant, ``freeze`` carries every ordinary variant over to the finalized version, and the cross-version projection oracle pairs an older fixture with the current one of the same variant.
 
@@ -382,7 +384,7 @@ The schemas where a variant buys the most are therefore the ones no container em
 The report has two parts.
 *Absent* paths are the ones a schema declares that no fixture expresses, collapsed to the root of each absent subtree because an unset field takes its whole declared subtree with it.
 *Positions* are the places a schema can hold another stamped schema, listing the candidates each one admits and the ones fixtures actually put there.
-A position that misses a candidate is marked ``gap``, and a gap is information rather than a failure: ``visit_image`` admits several field types at ``photometric_scaling`` and several PSF models at ``psf``, and nothing obliges a fixture to reach all of them.
+A position that misses a candidate is marked ``gap``, and a gap is information rather than a failure: the ``visit_image`` schema of ``lsst.images`` admits several field types at ``photometric_scaling`` and several PSF models at ``psf``, and nothing obliges a fixture to reach all of them.
 Knowing which are unreached is what tells you whether a fixture set covers what you assumed it did, so the command always exits zero.
 
 Absences come in three kinds worth telling apart when reading the output: a field left unset, a branch of a union that no fixture takes, and a path only reachable through the out-of-line array form, which a JSON fixture cannot express at all because it inlines its arrays.
@@ -396,10 +398,10 @@ Two variant names are reserved, and they come as a pair.
 ``canonical`` is its generated twin, and comparing the two pins how a shipped file is normalized on read.
 ``fixtures refresh`` may regenerate that twin only while its version is in development; at a finalized version a mismatch is a compatibility failure that requires a schema-version bump, not an artifact the command may overwrite.
 
-``cell_coadd`` 1.0.0 is the only schema that is both finalized and shipped, and it shipped before validated schema management existed, so shipped files spell an XY pair as ``[4, 4]`` where the code now writes ``{"y": 4, "x": 4}``.
+The ``cell_coadd`` 1.0.0 schema of ``lsst.images`` is the only schema that is both finalized and shipped, and it shipped before validated schema management existed, so shipped files spell an XY pair as ``[4, 4]`` where the code now writes ``{"y": 4, "x": 4}``.
 Both spellings must keep reading, and the ``as_shipped`` fixture is what records that requirement.
 
-When fixture validation was introduced, fourteen of the twenty-three committed fixtures had drifted from what their models produce.
+When fixture validation was introduced, in ``lsst.images``, fourteen of the twenty-three committed fixtures had drifted from what their models produce.
 Thirteen of those were rewritten in canonical form; the fourteenth was ``cell_coadd``, whose drift is exactly the reserved XY spelling above, and it was deliberately left byte-identical rather than rewritten, with its canonical form emitted separately as the ``canonical`` twin instead.
 
 External packages
@@ -407,11 +409,13 @@ External packages
 
 An external package providing its own schemas can reuse this machinery: keep a fixture tree in the same layout, guard it with `tadpl.tests.check_schema_fixtures` in its own test, and manage it with ``tadpl-admin fixtures check --schema-dir <their schemas> --package <their.package>`` and the corresponding ``fixtures refresh|freeze --package <their.package>`` commands.
 
+.. _tadpl-schema-discovery:
+
 Schema discovery and entry points
 =================================
 
 Concrete `~tadpl.serialization.ArchiveTree` subclasses register themselves when their defining module is imported.
-Schemas whose model classes are imported unconditionally by ``tadpl`` need no additional discovery metadata: for example, ``VisitImageSerializationModel`` is already imported by the core package and is registered before generic reads need it.
+Schemas whose model classes are imported unconditionally by ``tadpl`` need no additional discovery metadata: for example, ``MaskedImageSerializationModel`` is already imported by the core package and is registered before generic reads need it.
 
 Models in subpackages or external packages may not be imported before `tadpl.serialization.read_archive` inspects a file's ``schema_url``.
 Those packages should expose a schema-specific entry point in the ``tadpl.schemas`` group, with the entry point name matching ``SCHEMA_NAME`` and the value pointing at the serialization model class:
@@ -419,10 +423,12 @@ Those packages should expose a schema-specific entry point in the ``tadpl.schema
 .. code-block:: toml
 
    [project.entry-points."tadpl.schemas"]
-   extended_psf_image = "lsst.pipe.tasks.extended_psf.extended_psf_image:ExtendedPsfImageSerializationModel"
-   extended_psf_candidates = "lsst.pipe.tasks.extended_psf.extended_psf_candidates:ExtendedPsfCandidatesSerializationModel"
+   visit_image = "lsst.images._visit_image:VisitImageSerializationModel"
+   cell_coadd = "lsst.images.cells._coadd:CellCoaddSerializationModel"
 
 When `~tadpl.serialization.class_for_schema` cannot find a schema in the in-memory registry, it loads only entry points with the requested schema name.
+If the ``tadpl.schemas`` group has none, it looks in the ``lsst.images.schemas`` group, which ``lsst.images`` defined for the same purpose when it contained this framework.
+An entry point there that supplies no class for this package is ignored, because it can belong to a release of ``lsst.images`` that does not use ``tadpl``.
 Loading the entry point imports the model's module, which triggers the normal subclass registration hook.
 The entry point does not need to call `~tadpl.serialization.register_schema_class` directly.
 
@@ -431,12 +437,12 @@ Version compatibility remains the responsibility of the selected model's ``schem
 
 External packages that provide schemas should also:
 
-- Override the ``SCHEMA_URL_BASE`` class variable (once, on a shared intermediate base class) so their schema URLs are minted under a documentation site they control; ``images.lsst.io`` only hosts the schemas this package owns.
+- Override the ``SCHEMA_URL_BASE`` class variable (once, on a shared intermediate base class) so their schema URLs are minted under a documentation site they control; ``tadpl.lsst.io`` only hosts the schemas this package owns.
 - Freeze their schemas into their own repository with ``tadpl-admin schemas write --package <their.package>``, and guard them with an equivalent of this package's ``test_committed_frozen_schemas_are_current`` test using `tadpl.serialization.check_frozen_schemas`.
-- Generate documentation pages for their site with `tadpl.schema_docs.generate_schema_docs`, which links any embedded ``tadpl`` sub-schemas back to their canonical ``images.lsst.io`` URLs.
+- Generate documentation pages for their site with `tadpl.schema_docs.generate_schema_docs`, which links any embedded ``tadpl`` sub-schemas back to their canonical URLs.
 
-``tadpl`` also maintains a small built-in lazy-provider table for schemas it owns but does not import unconditionally, such as the ``tadpl.cells`` models.
-This mirrors the package's own ``tadpl.schemas`` entry points while keeping source-tree development via ``PYTHONPATH=python`` working before the package is installed.
+``tadpl`` also maintains a small built-in lazy-provider table for schemas it owns but does not import unconditionally, such as the ``piff_psf`` model.
+This does for the package's own schemas what an entry point would, and keeps working in source-tree development via ``PYTHONPATH=python`` before the package is installed.
 
 .. _tadpl-schema-versioning-embedded-external-models:
 

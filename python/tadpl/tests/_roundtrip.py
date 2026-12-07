@@ -47,7 +47,7 @@ class TemporaryButler:
         Optional on-disk format name (``fits``, ``json``, ``sdf``,
         ``zarr``, ...) to bind to every storage class registered by
         ``**kwargs``.  When set, the datastore config is overlaid so that
-        `~tadpl.formatters.GenericFormatter` writes that format for
+        ``tadpl.formatters.GenericFormatter`` writes that format for
         those storage classes, overriding its ``.fits`` default.  Leave as
         `None` to keep the default formatter behaviour.
     recipe

@@ -319,7 +319,7 @@ def generate_schema_docs(schema_dir: Path, page_dir: Path, extra_dir: Path) -> N
         "Schemas",
         "#######",
         "",
-        "JSON schemas for the ``tadpl`` serialization data models.",
+        "JSON schemas for the serialization data models.",
         "Each schema's page lists its published versions; every version page links the raw JSON schema.",
         "See :ref:`tadpl-schema-versioning` for the versioning rules.",
         "",

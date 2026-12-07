@@ -12,10 +12,8 @@
 """Unified butler formatter for tadpl.
 
 This formatter dispatches on a write-time ``format`` parameter and on the
-file extension at read time, replacing the three per-format
-(`tadpl.fits.formatters`, `tadpl.json.formatters`,
-`tadpl.ndf.formatters`) hierarchies that previously duplicated almost
-all of their logic.
+file extension at read time, so one class serves the FITS, JSON and NDF
+archives.
 """
 
 from __future__ import annotations

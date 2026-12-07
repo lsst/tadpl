@@ -19,12 +19,13 @@ Three output formats are available via ``--format`` (default ``mermaid``): ``mer
 
 .. code-block:: bash
 
-   tadpl-admin diagram visit-image                       # Mermaid (default)
-   tadpl-admin diagram cell-coadd --format dot | dot -Tsvg -o coadd.svg
+   tadpl-admin diagram masked-image                      # Mermaid (default)
+   tadpl-admin diagram sky-projection --format dot | dot -Tsvg -o projection.svg
    tadpl-admin diagram image --format tree
 
 Output is plain text written to standard output (or to ``--output PATH``); the subcommand never invokes a renderer itself.
 List the schema names that can be diagrammed with ``--list``.
+The schemas that other installed packages provide, such as the ``visit_image`` schema of ``lsst.images``, are diagrammed in the same way.
 
 By default only model composition is shown; scalar fields (including schema bookkeeping such as ``schema_version``) are omitted, and an all-scalar model collapses to a bare leaf.
 Pass ``--attributes`` to list the scalar fields as well.
@@ -32,7 +33,12 @@ Pass ``--attributes`` to list the scalar fields as well.
 Nodes are labelled with the public class name people interact with (``Image``, ``SkyProjection``, ...) rather than the underlying serialization model; the serialization helpers that have no public class keep their own names.
 Pass ``--serialization-names`` to label everything with the raw serialization-model class names instead.
 
-The ``tree`` format is the most convenient for a terminal or a documentation code block:
+The ``tree`` format is the most convenient for a terminal or a documentation code block.
+The two ``--collapse`` options in this example keep the butler provenance and the coordinate transforms as leaves, which would otherwise be expanded in full:
+
+.. code-block:: bash
+
+   tadpl-admin diagram image --format tree --collapse ButlerInfo --collapse Transform
 
 .. code-block:: text
 
@@ -44,7 +50,9 @@ The ``tree`` format is the most convenient for a terminal or a documentation cod
    │   ├── InlineArrayModel
    │   └── InlineArrayQuantityModel
    └── sky_projection?: SkyProjection
-       └── pixel_to_sky: Transform
+       ├── butler_info?: ButlerInfo
+       ├── pixel_to_sky: Transform
+       └── fits_approximation?: Transform
 
 Field-name markers record cardinality: ``?`` marks an optional field, ``*`` a list, and ``+`` a mapping.
 A union field is shown as ``(one of)`` with one branch per member type, and ``…(other)`` marks a union that also admits non-model types (for example a raw ``Any``).
@@ -55,7 +63,7 @@ Controlling detail
 
 Serialization-plumbing helpers that carry array or table payloads (``ArrayReferenceModel``, ``InlineArrayModel``, ``TableModel`` and similar) are collapsed to leaves by default, because their internals are uninteresting for a layout view.
 There are many options to control whether fields or types are hidden or shown and whether a type should be collapsed.
-The `full set of options are described on the CLI page <admin.html#tadpl-admin-diagram>`__.
+The `full set of options are described on the CLI page <admin-cli.html#tadpl-admin-diagram>`__.
 
 ``--collapse`` and ``--expand`` match by name (the unparameterized class name), matching either the public or the serialization name, so ``--collapse Image`` and ``--collapse ImageSerializationModel`` are equivalent; ``--hide-field`` matches the field name.
 
@@ -66,97 +74,50 @@ With ``--from-file PATH`` the diagram is built from a serialized file rather tha
 Only the on-disk reference tree is read (pointers, not pixel data), so this is cheap even for large images.
 
 Because it follows the actual stored values, a file diagram collapses each union to the member that is really present.
-A ``VisitImage`` whose abstract diagram shows the PSF as ``Piff | PSFEx | Gaussian | …`` resolves, for a file with a Gaussian PSF, to:
+The abstract diagram of ``Image`` above shows four ways its ``data`` can be stored; for a masked image saved as JSON, which holds its arrays inline, the diagram resolves to:
 
 .. code-block:: bash
 
-   tadpl-admin diagram --from-file visit_image.json --format tree
+   tadpl-admin diagram --from-file masked_image.json --format tree
 
 .. code-block:: text
 
-   VisitImage
+   MaskedImage
    ├── image: Image
-   │   └── data: InlineArrayQuantityModel
-   ├── psf: GaussianPointSpreadFunction
-   ├── obs_info: ObservationInfo
-   ├── summary_stats: ObservationSummaryStats
-   └── ...
+   │   └── data: InlineArrayModel
+   ├── mask: Mask
+   │   └── data*: InlineArrayModel
+   └── variance: Image
+       └── data: InlineArrayModel
 
 A file diagram reports only what the file holds: a model whose list or dict field is empty shows no edge for it, even if the model could in principle contain sub-models there.
 
 ``MODEL`` and ``--from-file`` are mutually exclusive; provide exactly one.
 
-Here is an example diagram made from a Data Preview 2 visit image from the command:
+Here is the same file as a Mermaid diagram, from the command:
 
 .. code-block:: bash
 
-   tadpl-admin diagram --from-file dp2-visit.fits --hide-field data --collapse ButlerInfo --collapse Transform --hide-type TableModel --format mermaid --collapse Amplifier --collapse DetectorAttributes
+   tadpl-admin diagram --from-file masked_image.json --format mermaid
 
 .. mermaid::
 
    classDiagram
-  class VisitImage["VisitImage"] {
+  class MaskedImage["MaskedImage"] {
   }
   class Image["Image"] {
   }
+  class InlineArrayModel["InlineArrayModel"] {
+  }
   class Mask["Mask"] {
   }
-  class SkyProjection["SkyProjection"] {
-  }
-  class Transform["Transform"] {
-  }
-  class PiffWrapper["PiffWrapper"] {
-  }
-  class PiffObjectModel["PiffObjectModel"] {
-  }
-  class GalSimPixelScaleModel["GalSimPixelScaleModel"] {
-  }
-  class PiffTableModel["PiffTableModel"] {
-  }
-  class MinimalStar["MinimalStar"] {
-  }
-  class ObservationInfo["ObservationInfo"] {
-  }
-  class ObservationSummaryStats["ObservationSummaryStats"] {
-  }
-  class Detector["Detector"] {
-  }
-  class DetectorAttributes["DetectorAttributes"] {
-  }
-  class Amplifier["Amplifier"] {
-  }
-  class CameraFrameSet["CameraFrameSet"] {
-  }
-  class ApertureCorrectionMapSerializationModel["ApertureCorrectionMapSerializationModel"] {
-  }
-  class ChebyshevField["ChebyshevField"] {
-  }
-  class RegionSerializationModel["RegionSerializationModel"] {
-  }
-  class BackgroundMap["BackgroundMap"] {
-  }
-  VisitImage --> Image : image
-  VisitImage --> Mask : mask
-  VisitImage --> Image : variance
-  VisitImage --> SkyProjection : sky_projection
-  VisitImage --> PiffWrapper : psf
-  VisitImage --> ObservationInfo : obs_info
-  VisitImage --> ObservationSummaryStats : summary_stats
-  VisitImage --> Detector : detector
-  VisitImage --> ApertureCorrectionMapSerializationModel : aperture_corrections
-  VisitImage --> RegionSerializationModel : bounds
-  VisitImage --> BackgroundMap : backgrounds
-  SkyProjection --> Transform : pixel_to_sky
-  SkyProjection --> Transform : fits_approximation
-  PiffWrapper --> PiffObjectModel : piff
-  PiffWrapper --> MinimalStar : stars*
-  PiffObjectModel --> GalSimPixelScaleModel : wcs+
-  PiffObjectModel --> PiffTableModel : tables+
-  PiffObjectModel --> PiffObjectModel : objects+
-  Detector --> DetectorAttributes : attributes
-  Detector --> Amplifier : amplifiers*
-  Detector --> CameraFrameSet : frames
-  ApertureCorrectionMapSerializationModel --> ChebyshevField : fields+
+  MaskedImage --> Image : image
+  MaskedImage --> Mask : mask
+  MaskedImage --> Image : variance
+  Image --> InlineArrayModel : data
+  Mask --> InlineArrayModel : data*
+
+The documentation of ``lsst.images`` shows the diagram of a Rubin visit image made this way.
 
 Programmatic use
 ================
@@ -167,9 +128,9 @@ The subcommand is a thin wrapper around `tadpl.diagram`, which the documentation
 
 .. code-block:: python
 
-   from tadpl import VisitImageSerializationModel
+   from tadpl import MaskedImageSerializationModel
    from tadpl.serialization._asdf_utils import ArrayReferenceModel
    from tadpl.diagram import build_graph, render
 
-   graph = build_graph(VisitImageSerializationModel[ArrayReferenceModel])
+   graph = build_graph(MaskedImageSerializationModel[ArrayReferenceModel])
    print(render(graph, "mermaid"))
