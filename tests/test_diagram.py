@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import importlib.metadata
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, ClassVar
 from unittest import mock
 
 import pydantic
@@ -33,7 +33,8 @@ from tadpl.diagram import (
 )
 from tadpl.fields import SumFieldSerializationModel
 from tadpl.psfs import PiffSerializationModel
-from tadpl.serialization import JsonRef
+from tadpl.serialization import ArchiveTree, JsonRef
+from tadpl.serialization._io import _REGISTRY
 from tadpl.tests import current_fixture_path
 
 FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
@@ -591,19 +592,83 @@ def test_diagram_list() -> None:
 
 def test_diagram_list_includes_entry_point_schemas() -> None:
     """Test that --list shows third-party schemas registered via entry
-    points.
+    points, without loading their providers.
     """
     runner = CliRunner()
     fake = importlib.metadata.EntryPoint(
         name="third_party_schema", value="some.module:Model", group="tadpl.schemas"
     )
-    with mock.patch(
-        "tadpl.cli._diagram.importlib.metadata.entry_points", return_value=[fake]
-    ) as entry_points:
+
+    def entry_points_for(**kwargs: Any) -> list[importlib.metadata.EntryPoint]:
+        return [fake] if kwargs["group"] == "tadpl.schemas" else []
+
+    with mock.patch("importlib.metadata.entry_points", side_effect=entry_points_for) as entry_points:
         result = _invoke(runner, "--list")
     assert result.exit_code == 0, result.output
-    entry_points.assert_called_once_with(group="tadpl.schemas")
+    assert entry_points.call_args_list == [
+        mock.call(group="tadpl.schemas"),
+        mock.call(group="lsst.images.schemas"),
+    ]
     assert "third_party_schema" in result.output
+
+
+class _OldGroupTree(ArchiveTree):
+    """A schema that only an ``lsst.images.schemas`` entry point provides."""
+
+    SCHEMA_NAME: ClassVar[str] = "_old_group_schema_test"
+    SCHEMA_VERSION: ClassVar[str] = "1.0.0"
+    MIN_READ_VERSION: ClassVar[int] = 1
+    PUBLIC_TYPE: ClassVar[type] = dict
+
+    def deserialize(self, archive: Any, **kwargs: Any) -> Any:
+        raise AssertionError("not used")
+
+
+_REGISTRY.pop(_OldGroupTree.SCHEMA_NAME)
+
+
+class _FakeEntryPoint:
+    """An entry point whose provider is an object rather than an import."""
+
+    def __init__(self, name: str, provider: object) -> None:
+        self.name = name
+        self.value = f"fake.module:{name}"
+        self._provider = provider
+
+    def load(self) -> object:
+        if isinstance(self._provider, Exception):
+            raise self._provider
+        return self._provider
+
+
+def test_diagram_list_includes_only_usable_lsst_images_group_schemas() -> None:
+    """Test that --list shows a schema from the ``lsst.images.schemas``
+    group only if its provider supplies a class that can be diagrammed.
+    """
+    runner = CliRunner()
+    fakes = [
+        _FakeEntryPoint(_OldGroupTree.SCHEMA_NAME, _OldGroupTree),
+        # A version of lsst.images with its own framework provides classes
+        # that are not serialization models of this package.
+        _FakeEntryPoint("_own_framework_schema_test", object),
+        _FakeEntryPoint("_broken_provider_schema_test", ImportError("no such module")),
+    ]
+
+    def entry_points_for(**kwargs: Any) -> list[Any]:
+        if kwargs["group"] != "lsst.images.schemas":
+            return []
+        return [fake for fake in fakes if kwargs.get("name") in (None, fake.name)]
+
+    try:
+        with mock.patch("importlib.metadata.entry_points", side_effect=entry_points_for):
+            result = _invoke(runner, "--list")
+    finally:
+        _REGISTRY.pop(_OldGroupTree.SCHEMA_NAME, None)
+    assert result.exit_code == 0, result.output
+    listed = result.output.split()
+    assert _OldGroupTree.SCHEMA_NAME in listed
+    assert "_own_framework_schema_test" not in listed
+    assert "_broken_provider_schema_test" not in listed
 
 
 def test_diagram_model_default_mermaid() -> None:

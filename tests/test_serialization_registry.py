@@ -10,6 +10,7 @@
 # license that can be found in the LICENSE file.
 from __future__ import annotations
 
+import importlib.metadata
 from typing import Any, ClassVar
 from unittest import mock
 
@@ -18,7 +19,7 @@ import pytest
 from tadpl import MaskedImage, SkyProjection
 from tadpl._image import ImageSerializationModel
 from tadpl._masked_image import MaskedImageSerializationModel
-from tadpl.serialization import ArchiveTree, _io, class_for_schema, public_type_for_schema
+from tadpl.serialization import ArchiveReadError, ArchiveTree, class_for_schema, public_type_for_schema
 from tadpl.serialization._io import _REGISTRY, register_schema_class
 
 
@@ -80,9 +81,22 @@ def test_builtin_provider_loaded_on_miss() -> None:
         _REGISTRY.update({schema_name: cls for schema_name, cls in saved.items() if cls is not None})
 
 
-def test_entry_point_provider_loaded_on_miss() -> None:
+def _patch_schema_entry_points(group: str, *entry_points: Any) -> Any:
+    """Patch entry point discovery so that only ``group`` has entry points."""
+
+    def entry_points_for(**kwargs: Any) -> list[Any]:
+        if kwargs["group"] != group:
+            return []
+        return [entry_point for entry_point in entry_points if kwargs.get("name") in (None, entry_point.name)]
+
+    return mock.patch.object(importlib.metadata, "entry_points", side_effect=entry_points_for)
+
+
+@pytest.mark.parametrize("group", ["tadpl.schemas", "lsst.images.schemas"])
+def test_entry_point_provider_loaded_on_miss(group: str) -> None:
     """Verify entry-point providers are loaded lazily on a registry
-    cache miss.
+    cache miss, from the group this package defines and from the one
+    ``lsst.images`` defined for the same purpose.
     """
 
     class _EntryPointTree(ArchiveTree):
@@ -94,6 +108,7 @@ def test_entry_point_provider_loaded_on_miss() -> None:
             raise AssertionError("not used")
 
     class _FakeEntryPoint:
+        name = "_entry_point_schema_test"
         value = "tests.test_serialization_registry:_EntryPointTree"
 
         def load(self) -> type[ArchiveTree]:
@@ -101,19 +116,86 @@ def test_entry_point_provider_loaded_on_miss() -> None:
 
     _REGISTRY.pop("_entry_point_schema_test", None)
     try:
-        with mock.patch.object(
-            _io.importlib.metadata,
-            "entry_points",
-            return_value=[_FakeEntryPoint()],
-        ) as entry_points:
+        with _patch_schema_entry_points(group, _FakeEntryPoint()) as entry_points:
             cls = class_for_schema("_entry_point_schema_test")
-        entry_points.assert_called_once_with(
-            group="tadpl.schemas",
-            name="_entry_point_schema_test",
-        )
+        # The second group is only read when the first has no provider.
+        groups_read = ["tadpl.schemas", "lsst.images.schemas"]
+        assert entry_points.call_args_list == [
+            mock.call(group=group_read, name="_entry_point_schema_test")
+            for group_read in groups_read[: groups_read.index(group) + 1]
+        ]
         assert cls is _EntryPointTree
     finally:
         _REGISTRY.pop("_entry_point_schema_test", None)
+
+
+def test_entry_point_provider_in_both_groups_is_loaded_once() -> None:
+    """Verify a provider that declares its schema in both entry point
+    groups is loaded once.
+    """
+
+    class _BothGroupsTree(ArchiveTree):
+        SCHEMA_NAME: ClassVar[str] = "_both_groups_schema_test"
+        SCHEMA_VERSION: ClassVar[str] = "1.0.0"
+        MIN_READ_VERSION: ClassVar[int] = 1
+
+        def deserialize(self, archive: Any, **kwargs: Any) -> MaskedImage:
+            raise AssertionError("not used")
+
+    loads: list[str] = []
+
+    class _FakeEntryPoint:
+        name = "_both_groups_schema_test"
+        value = "tests.test_serialization_registry:_BothGroupsTree"
+
+        def __init__(self, group: str) -> None:
+            self.group = group
+
+        def load(self) -> type[ArchiveTree]:
+            loads.append(self.group)
+            return _BothGroupsTree
+
+    def entry_points_for(**kwargs: Any) -> list[Any]:
+        return [_FakeEntryPoint(kwargs["group"])]
+
+    _REGISTRY.pop("_both_groups_schema_test", None)
+    try:
+        with mock.patch.object(importlib.metadata, "entry_points", side_effect=entry_points_for):
+            cls = class_for_schema("_both_groups_schema_test")
+        assert cls is _BothGroupsTree
+        assert loads == ["tadpl.schemas"]
+    finally:
+        _REGISTRY.pop("_both_groups_schema_test", None)
+
+
+class _NotATree:
+    """Stands in for a schema class that derives from the ``ArchiveTree`` of
+    another package.
+    """
+
+
+class _NotATreeEntryPoint:
+    name = "_not_a_tree_schema_test"
+    value = "tests.test_serialization_registry:_NotATree"
+
+    def load(self) -> type:
+        return _NotATree
+
+
+def test_entry_point_that_registers_nothing_is_an_error() -> None:
+    """Verify a ``tadpl.schemas`` provider has to register its schema."""
+    with _patch_schema_entry_points("tadpl.schemas", _NotATreeEntryPoint()):
+        with pytest.raises(ArchiveReadError, match="did not register that schema"):
+            class_for_schema("_not_a_tree_schema_test")
+
+
+def test_lsst_images_entry_point_that_registers_nothing_is_ignored() -> None:
+    """Verify an ``lsst.images.schemas`` provider that supplies no class
+    for this package, as one of a version of ``lsst.images`` that does not
+    use this package does not, is treated as no provider at all.
+    """
+    with _patch_schema_entry_points("lsst.images.schemas", _NotATreeEntryPoint()):
+        assert class_for_schema("_not_a_tree_schema_test") is None
 
 
 def test_concrete_type() -> None:

@@ -41,6 +41,7 @@ from ._asdf_utils import ArrayReferenceModel
 from ._common import ArchiveTree, is_development_version
 from ._io import (
     _BUILTIN_SCHEMA_PROVIDERS,
+    _LSST_IMAGES_SCHEMA_ENTRY_POINT_GROUP,
     _REGISTRY,
     _SCHEMA_ENTRY_POINT_GROUP,
     class_for_schema,
@@ -67,17 +68,26 @@ def available_schema_classes(package: str = "tadpl") -> list[type[ArchiveTree]]:
     Notes
     -----
     Candidate schemas come from the in-memory registry, the built-in lazy
-    providers, and the ``tadpl.schemas`` entry point group, so an
-    external package's schemas are found even when nothing has imported
-    their modules yet.
+    providers, and the ``tadpl.schemas`` and ``lsst.images.schemas`` entry
+    point groups, so an external package's schemas are found even when
+    nothing has imported their modules yet.
     """
     entry_point_names = {
         entry_point.name for entry_point in importlib.metadata.entry_points(group=_SCHEMA_ENTRY_POINT_GROUP)
     }
+    names = set(_REGISTRY) | set(_BUILTIN_SCHEMA_PROVIDERS) | entry_point_names
+    # A provider in this group may supply no class for this package, so its
+    # schema is only a candidate.
+    candidates = {
+        entry_point.name
+        for entry_point in importlib.metadata.entry_points(group=_LSST_IMAGES_SCHEMA_ENTRY_POINT_GROUP)
+    }
     classes: list[type[ArchiveTree]] = []
-    for name in sorted(set(_REGISTRY) | set(_BUILTIN_SCHEMA_PROVIDERS) | entry_point_names):
+    for name in sorted(names | candidates):
         cls = class_for_schema(name)
         if cls is None:
+            if name not in names:
+                continue
             raise RuntimeError(f"Schema {name!r} is registered but its class could not be loaded.")
         if cls.__module__ != package and not cls.__module__.startswith(f"{package}."):
             continue

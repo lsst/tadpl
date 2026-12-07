@@ -18,8 +18,10 @@ import click
 
 from ..diagram import build_graph, graph_from_file, make_policy, render
 from ..serialization._asdf_utils import ArrayReferenceModel
+from ..serialization._common import ArchiveReadError
 from ..serialization._io import (
     _BUILTIN_SCHEMA_PROVIDERS,
+    _LSST_IMAGES_SCHEMA_ENTRY_POINT_GROUP,
     _REGISTRY,
     _SCHEMA_ENTRY_POINT_GROUP,
     class_for_schema,
@@ -32,15 +34,30 @@ def _available_schemas() -> list[str]:
 
     Importing this module imports ``tadpl`` first, so every
     unconditionally-imported model is already registered in ``_REGISTRY``.  The
-    lazily-loaded built-in providers and the third-party
-    ``tadpl.schemas`` entry points are added by name without importing
-    them, so a schema appears here even though `class_for_schema` only loads
-    its provider on demand.
+    lazily-loaded built-in providers and the third-party ``tadpl.schemas``
+    entry points are added by name without importing them, so a schema appears
+    here even though `class_for_schema` only loads its provider on demand.
+
+    A provider in the ``lsst.images.schemas`` group may supply no class that
+    this package can use, so its schema is listed only if loading it gives
+    one.
     """
     entry_point_names = {
         entry_point.name for entry_point in importlib.metadata.entry_points(group=_SCHEMA_ENTRY_POINT_GROUP)
     }
-    return sorted(set(_REGISTRY) | set(_BUILTIN_SCHEMA_PROVIDERS) | entry_point_names)
+    names = set(_REGISTRY) | set(_BUILTIN_SCHEMA_PROVIDERS) | entry_point_names
+    candidates = {
+        entry_point.name
+        for entry_point in importlib.metadata.entry_points(group=_LSST_IMAGES_SCHEMA_ENTRY_POINT_GROUP)
+    }
+    for name in candidates - names:
+        try:
+            tree_cls = class_for_schema(name)
+        except ArchiveReadError:
+            continue
+        if tree_cls is not None:
+            names.add(name)
+    return sorted(names)
 
 
 @click.command(name="diagram")

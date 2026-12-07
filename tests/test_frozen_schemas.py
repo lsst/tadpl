@@ -119,9 +119,19 @@ def test_available_schema_classes_package_filter() -> None:
     assert "image" not in names
 
 
-def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify schemas provided only through the ``tadpl.schemas``
-    entry point group are discovered without prior registration.
+@pytest.mark.parametrize(
+    ("group", "schema_name"),
+    [
+        ("tadpl.schemas", "frozen_schemas_test_entry_point"),
+        ("lsst.images.schemas", "frozen_schemas_test_old_entry_point"),
+    ],
+)
+def test_available_schema_classes_discovers_entry_points(
+    group: str, schema_name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify schemas provided only through an entry point, in the
+    ``tadpl.schemas`` group or the ``lsst.images.schemas`` group that
+    came before it, are discovered without prior registration.
     """
     state: dict[str, type[ArchiveTree]] = {}
 
@@ -129,7 +139,7 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
         if "cls" not in state:
 
             class _EntryPointArchiveTree(ArchiveTree):
-                SCHEMA_NAME: ClassVar[str] = "frozen_schemas_test_entry_point"
+                SCHEMA_NAME: ClassVar[str] = schema_name
                 SCHEMA_VERSION: ClassVar[str] = "1.0.0"
                 MIN_READ_VERSION: ClassVar[int] = 1
                 PUBLIC_TYPE: ClassVar[type] = object
@@ -143,7 +153,7 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
         return state["cls"]
 
     class _FakeEntryPoint:
-        name = "frozen_schemas_test_entry_point"
+        name = schema_name
         value = "fake.module:FakeClass"
 
         def load(self) -> type[ArchiveTree]:
@@ -152,7 +162,7 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
     real_entry_points = importlib.metadata.entry_points
 
     def _fake_entry_points(**kwargs: Any) -> Any:
-        if kwargs.get("group") == "tadpl.schemas":
+        if kwargs.get("group") == group:
             eps = [_FakeEntryPoint()]
             if (name := kwargs.get("name")) is not None:
                 eps = [ep for ep in eps if ep.name == name]
@@ -161,7 +171,36 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
 
     monkeypatch.setattr(importlib.metadata, "entry_points", _fake_entry_points)
     classes = available_schema_classes(package=_ForeignArchiveTree.__module__)
-    assert "frozen_schemas_test_entry_point" in [cls.SCHEMA_NAME for cls in classes]
+    assert schema_name in [cls.SCHEMA_NAME for cls in classes]
+
+
+def test_available_schema_classes_ignores_providers_for_another_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify an ``lsst.images.schemas`` entry point whose class does not
+    derive from this package's `ArchiveTree` is left out, not reported as
+    a schema that cannot be loaded.
+    """
+
+    class _FakeEntryPoint:
+        name = "frozen_schemas_test_not_a_tree"
+        value = "fake.module:FakeClass"
+
+        def load(self) -> type:
+            return object
+
+    real_entry_points = importlib.metadata.entry_points
+
+    def _fake_entry_points(**kwargs: Any) -> Any:
+        if kwargs.get("group") == "lsst.images.schemas":
+            return [ep for ep in [_FakeEntryPoint()] if kwargs.get("name") in (None, ep.name)]
+        return real_entry_points(**kwargs)
+
+    monkeypatch.setattr(importlib.metadata, "entry_points", _fake_entry_points)
+    classes = available_schema_classes(package=_ForeignArchiveTree.__module__)
+    names = [cls.SCHEMA_NAME for cls in classes]
+    assert "frozen_schemas_test_foreign" in names
+    assert "frozen_schemas_test_not_a_tree" not in names
 
 
 def test_write_skips_development_schemas(tmp_path: Path) -> None:

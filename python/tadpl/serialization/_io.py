@@ -48,6 +48,16 @@ enforced when the selected tree's ``model_validate*`` runs, via
 _SCHEMA_ENTRY_POINT_GROUP = "tadpl.schemas"
 """Entry point group for third-party serialization-model providers."""
 
+_LSST_IMAGES_SCHEMA_ENTRY_POINT_GROUP = "lsst.images.schemas"
+"""Entry point group that versions of ``lsst.images`` containing this code
+defined for the same purpose.
+
+Providers written for those versions are found through it.  The group can
+also hold the entry points of such a version of ``lsst.images`` itself,
+whose classes do not derive from the `ArchiveTree` of this package and are
+ignored.
+"""
+
 _BUILTIN_SCHEMA_PROVIDERS: dict[str, str] = {
     "gaussian_psf": "tadpl.psfs._gaussian:GaussianPSFSerializationModel",
     "image_basis_convolution_kernel": (
@@ -67,8 +77,9 @@ def class_for_schema(schema_name: str) -> type[ArchiveTree] | None:
     """Return the registered ``ArchiveTree`` subclass for ``schema_name``.
 
     If no class is already registered, this attempts schema-specific lazy
-    imports from built-in providers and then from entry points in the
-    ``tadpl.schemas`` group before returning `None`.
+    imports from built-in providers and then from entry points, in the
+    ``tadpl.schemas`` group and failing that the ``lsst.images.schemas``
+    group, before returning `None`.
 
     Parameters
     ----------
@@ -133,12 +144,29 @@ def _load_builtin_schema_provider(schema_name: str) -> None:
 
 
 def _load_schema_entry_points(schema_name: str) -> None:
-    """Load entry points named ``schema_name`` from ``tadpl.schemas``."""
+    """Load the schema provider entry points named ``schema_name``.
+
+    The ``lsst.images.schemas`` group is only read if the ``tadpl.schemas``
+    group has no provider for the schema.
+    """
+    loaded = _load_entry_point_group(_SCHEMA_ENTRY_POINT_GROUP, schema_name)
+    if schema_name in _REGISTRY:
+        return
+    if loaded:
+        raise ArchiveReadError(
+            f"Schema provider entry point(s) for {schema_name!r} did not register that schema: {loaded}."
+        )
+    # A provider here that registers nothing is not an error: it belongs to
+    # a version of lsst.images that has its own copy of this registry.
+    _load_entry_point_group(_LSST_IMAGES_SCHEMA_ENTRY_POINT_GROUP, schema_name)
+
+
+def _load_entry_point_group(group: str, schema_name: str) -> list[str]:
+    """Load the entry points named ``schema_name`` in ``group``, register
+    any `ArchiveTree` subclass they return, and return their values.
+    """
     loaded: list[str] = []
-    for entry_point in importlib.metadata.entry_points(
-        group=_SCHEMA_ENTRY_POINT_GROUP,
-        name=schema_name,
-    ):
+    for entry_point in importlib.metadata.entry_points(group=group, name=schema_name):
         loaded.append(entry_point.value)
         try:
             obj = entry_point.load()
@@ -148,10 +176,7 @@ def _load_schema_entry_points(schema_name: str) -> None:
                 f"for schema {schema_name!r}: {err}"
             ) from err
         _register_provider_object(obj)
-    if loaded and schema_name not in _REGISTRY:
-        raise ArchiveReadError(
-            f"Schema provider entry point(s) for {schema_name!r} did not register that schema: {loaded}."
-        )
+    return loaded
 
 
 def _load_provider_object(provider: str) -> object:
