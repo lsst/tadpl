@@ -396,26 +396,16 @@ class MaskedImage(GeneralizedImage):
         Raises
         ------
         ValueError
-            Raised if the ``MASK`` HDU has neither ``MSKN`` nor ``MP_`` mask-
-            plane cards, since the mask schema cannot then be reconstructed, or
-            if ``hdu_list`` contains more than one ``MASK`` HDU (multiple
-            ``MASK`` extensions, distinguished by ``EXTVER``, are not handled
-            here and would otherwise be silently dropped).
+            Raised if the ``MASK`` HDU has no ``MSKN`` mask-plane cards, since
+            the mask schema cannot then be reconstructed, or if ``hdu_list``
+            contains more than one ``MASK`` HDU (multiple ``MASK``
+            extensions, distinguished by ``EXTVER``, are not handled here and
+            would otherwise be silently dropped).
 
         Notes
         -----
-        Both mask-plane conventions are supported: the self-describing
-        ``MSKN``/``MSKM``/``MSKD`` cards written by ``tadpl``, and the
-        legacy `lsst.afw.image` ``MP_*`` cards (as produced by
-        ``dax_images_cutout`` from afw-written images).  Legacy masks are
-        mapped to a new schema with the same plane-guessing used by
-        `read_legacy`.
-
-        Unlike `read_legacy`, the legacy ``MP_*`` mask-plane cards are kept
-        (not stripped) for backwards compatibility, since this path
-        reconstructs a file that may still be read by legacy tooling.  They are
-        re-indexed to the reshuffled schema so each ``MP_`` bit matches the
-        plane's position in the written ``MSKN`` layout.
+        The mask planes are read from the self-describing
+        ``MSKN``/``MSKM``/``MSKD`` cards written by ``tadpl``.
 
         The headers of the HDUs in ``hdu_list`` are modified in place: the WCS
         and mask-schema cards interpreted here are stripped from the caller's
@@ -428,19 +418,13 @@ class MaskedImage(GeneralizedImage):
                 "extension and would otherwise silently drop mask information from the others."
             )
         mask_hdu = hdu_list["MASK"]
-        if not any(card.keyword.startswith(("MSKN", "MP_")) for card in mask_hdu.header.cards):
-            raise ValueError("MASK HDU has no MSKN or MP_ cards; cannot reconstruct the mask schema.")
+        # Checked before any HDU is read, because reading strips headers.
+        Mask._check_cutdown_header(mask_hdu.header)
         opaque_metadata = fits.FitsOpaqueMetadata()
         opaque_metadata.add_cutdown_primary_header(hdu_list[0].header)
-        image = Image._read_legacy_hdu(
-            hdu_list["IMAGE"], opaque_metadata, preserve_bintable=None, fits_wcs_frame=fits_wcs_frame
-        )
-        mask = Mask._read_legacy_hdu(
-            mask_hdu, opaque_metadata, fits_wcs_frame=None, strip_legacy_planes=False
-        )
-        variance = Image._read_legacy_hdu(
-            hdu_list["VARIANCE"], opaque_metadata, preserve_bintable=None, fits_wcs_frame=None
-        )
+        image = Image._read_cutdown_hdu(hdu_list["IMAGE"], opaque_metadata, fits_wcs_frame=fits_wcs_frame)
+        mask = Mask._read_cutdown_hdu(mask_hdu, opaque_metadata)
+        variance = Image._read_cutdown_hdu(hdu_list["VARIANCE"], opaque_metadata)
         result = cls(image, mask=mask, variance=variance)
         result._opaque_metadata = opaque_metadata
         return result

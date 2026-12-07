@@ -466,15 +466,61 @@ class Image(GeneralizedImage):
         Notes
         -----
         The headers of the consumed HDUs are modified in place (WCS and other
-        interpreted cards are stripped), as in `read_legacy`.
+        interpreted cards are stripped).
         """
         opaque_metadata = fits.FitsOpaqueMetadata()
         opaque_metadata.add_cutdown_primary_header(hdu_list[0].header)
-        result = cls._read_legacy_hdu(
-            hdu_list[1], opaque_metadata, preserve_bintable=None, fits_wcs_frame=fits_wcs_frame
-        )
+        result = cls._read_cutdown_hdu(hdu_list[1], opaque_metadata, fits_wcs_frame=fits_wcs_frame)
         result._opaque_metadata = opaque_metadata
         return result
+
+    @staticmethod
+    def _read_cutdown_hdu(
+        hdu: astropy.io.fits.ImageHDU | astropy.io.fits.CompImageHDU,
+        opaque_metadata: fits.FitsOpaqueMetadata,
+        *,
+        fits_wcs_frame: Frame | None = None,
+    ) -> Image:
+        """Read an image HDU of a cut-down ``tadpl`` FITS file.
+
+        Parameters
+        ----------
+        hdu
+            HDU that holds the pixels.  Its header is modified in place: the
+            cards interpreted here are stripped.
+        opaque_metadata
+            Opaque metadata to add the remaining header cards to.
+        fits_wcs_frame
+            If not `None` and the HDU has a FITS WCS, attach a
+            `SkyProjection` to the returned image by converting that WCS,
+            with this as its pixel frame.
+        """
+        unit: astropy.units.UnitBase | None = None
+        if (fits_unit := hdu.header.pop("BUNIT", None)) is not None:
+            unit = _parse_bunit(fits_unit)
+        yx0 = fits.read_yx0(hdu.header)
+        hdu.header.remove("LTV1", ignore_missing=True)
+        hdu.header.remove("LTV2", ignore_missing=True)
+        sky_projection: SkyProjection | None = None
+        if fits_wcs_frame is not None:
+            try:
+                fits_wcs = astropy.wcs.WCS(hdu.header)
+            except KeyError:
+                pass
+            else:
+                sky_projection = SkyProjection.from_fits_wcs(
+                    fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
+                )
+        # FITS data is big-endian; uncompressed HDUs are returned that way.
+        array = hdu.data.astype(hdu.data.dtype.newbyteorder("="), copy=False)
+        image = Image(array, yx0=yx0, unit=unit, sky_projection=sky_projection)
+        fits.strip_wcs_cards(hdu.header)
+        hdu.header.strip()
+        hdu.header.remove("EXTTYPE", ignore_missing=True)
+        hdu.header.remove("INHERIT", ignore_missing=True)
+        hdu.header.remove("UZSCALE", ignore_missing=True)
+        opaque_metadata.add_header(hdu.header)
+        return image
 
     @staticmethod
     def read_legacy(
@@ -563,6 +609,16 @@ class Image(GeneralizedImage):
         hdu.header.remove("UZSCALE", ignore_missing=True)
         opaque_metadata.add_header(hdu.header)
         return image
+
+
+def _parse_bunit(bunit: str) -> astropy.units.UnitBase:
+    """Interpret a ``BUNIT`` card written by `Image.serialize`."""
+    try:
+        return astropy.units.Unit(bunit, format="fits")
+    except ValueError:
+        # A unit the FITS standard does not define is written in Astropy's
+        # generic format instead.
+        return astropy.units.Unit(bunit)
 
 
 class ImageSerializationModel[P: pydantic.BaseModel](ArchiveTree):
