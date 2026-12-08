@@ -9,11 +9,9 @@
 # Use of this source code is governed by a 3-clause BSD-style
 # license that can be found in the LICENSE file.
 
-from __future__ import annotations
+"""Grids of rectangular cells, and bounds defined by sets of those cells."""
 
-# This module is conceptually part of the 'cells' subpackage, but
-# '_concrete_bounds' must be able to import it without importing that
-# subpackage.  So the grid types are defined here and exported from 'cells'.
+from __future__ import annotations
 
 __all__ = (
     "CellGrid",
