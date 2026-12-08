@@ -16,10 +16,10 @@ __all__ = ("BoundsSerializationModel",)
 import pydantic
 import shapely
 
-from ._cell_grid import CellGridBounds
 from ._geom import Bounds, Box, NoOverlapError
 from ._intersection_bounds import IntersectionBounds
 from ._polygon import Polygon, Region, RegionSerializationModel
+from .cells import CellGridBounds
 
 
 # The cyclic dependencies prevent this from going in _intersection_bounds.py.
