@@ -59,11 +59,11 @@ ignored.
 """
 
 _BUILTIN_SCHEMA_PROVIDERS: dict[str, str] = {
-    "gaussian_psf": "tadpl.psfs._gaussian:GaussianPSFSerializationModel",
+    "gaussian_psf": "tadpl.psfs:GaussianPSFSerializationModel",
     "image_basis_convolution_kernel": (
         "tadpl.convolution_kernels:ImageBasisConvolutionKernelSerializationModel"
     ),
-    "piff_psf": "tadpl.psfs._piff:PiffSerializationModel",
+    "piff_psf": "tadpl.psfs:PiffSerializationModel",
 }
 """Schema providers owned by this package but not imported by ``tadpl``.
 

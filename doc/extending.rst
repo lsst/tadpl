@@ -24,7 +24,7 @@ The name of the entry point is the ``SCHEMA_NAME`` of the model and its value is
 .. code-block:: toml
 
    [project.entry-points."tadpl.schemas"]
-   my_image = "my_package._my_image:MyImageSerializationModel"
+   my_image = "my_package:MyImageSerializationModel"
 
 See :ref:`tadpl-schema-discovery` for how the lookup works and what else a package that owns schemas should do.
 
@@ -42,7 +42,7 @@ Its value is a callable that takes the value the caller gave and returns the val
 .. code-block:: toml
 
    [project.entry-points."tadpl.parameter_coercers"]
-   bbox = "my_package._boxes:coerce_my_box"
+   bbox = "my_package.boxes:coerce_my_box"
 
 The only parameter that is converted this way is ``bbox``, which has to become a `Box`.
 ``lsst.images`` uses this to let ``bbox`` be an ``lsst.geom.Box2I``.

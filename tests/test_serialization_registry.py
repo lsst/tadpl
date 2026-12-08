@@ -23,7 +23,7 @@ from tadpl import MaskedImage, SkyProjection
 from tadpl._image import ImageSerializationModel
 from tadpl._masked_image import MaskedImageSerializationModel
 from tadpl.serialization import ArchiveReadError, ArchiveTree, class_for_schema, public_type_for_schema
-from tadpl.serialization._io import _REGISTRY, register_schema_class
+from tadpl.serialization._io import _BUILTIN_SCHEMA_PROVIDERS, _REGISTRY, register_schema_class
 
 
 def test_unknown_returns_none() -> None:
@@ -116,6 +116,17 @@ def test_builtin_provider_loaded_on_miss() -> None:
         # Preserve any registrations that existed before this test, even
         # if an assertion above fails.
         _REGISTRY.update({schema_name: cls for schema_name, cls in saved.items() if cls is not None})
+
+
+def test_builtin_providers_are_named_by_public_modules() -> None:
+    """Verify each builtin provider names its class by a module that is
+    part of the public interface.
+    """
+    for schema_name, provider in _BUILTIN_SCHEMA_PROVIDERS.items():
+        module_name, _, _ = provider.partition(":")
+        assert not any(part.startswith("_") for part in module_name.split(".")), (
+            f"schema_name={schema_name!r}: {provider!r} names a private module"
+        )
 
 
 def _patch_schema_entry_points(group: str, *entry_points: Any) -> Any:

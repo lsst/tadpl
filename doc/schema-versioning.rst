@@ -423,8 +423,8 @@ Those packages should expose a schema-specific entry point in the ``tadpl.schema
 .. code-block:: toml
 
    [project.entry-points."tadpl.schemas"]
-   visit_image = "lsst.images._visit_image:VisitImageSerializationModel"
-   cell_coadd = "lsst.images.cells._coadd:CellCoaddSerializationModel"
+   visit_image = "lsst.images:VisitImageSerializationModel"
+   cell_coadd = "lsst.images.cells:CellCoaddSerializationModel"
 
 When `~tadpl.serialization.class_for_schema` cannot find a schema in the in-memory registry, it loads only entry points with the requested schema name.
 If the ``tadpl.schemas`` group has none, it looks in the ``lsst.images.schemas`` group, which ``lsst.images`` defined for the same purpose when it contained this framework.
