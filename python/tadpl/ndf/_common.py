@@ -32,7 +32,7 @@ class NdfPointerModel(pydantic.BaseModel):
     """
 
     path: str
-    """HDF5 absolute path (e.g. ``/MORE/LSST/PSF``)."""
+    """HDF5 absolute path (e.g. ``/MORE/TADPL/PSF``)."""
 
 
 class HdsNameShrinker:
@@ -114,9 +114,9 @@ class HdsNameShrinker:
 def archive_path_to_hdf5_path(archive_path: str, shrinker: HdsNameShrinker) -> str:
     """Translate a serialization archive path to an NDF HDF5 path.
 
-    The empty path maps to the main JSON tree at ``/MORE/LSST/JSON``.
+    The empty path maps to the main JSON tree at ``/MORE/TADPL/JSON``.
     Any non-empty path is uppercased and kept hierarchical under
-    ``/MORE/LSST/``. This mirrors the serialization path while keeping HDS
+    ``/MORE/TADPL/``. This mirrors the serialization path while keeping HDS
     component names within the HDS object-name limit (``DAT__SZNAM``).
 
     Parameters
@@ -127,9 +127,9 @@ def archive_path_to_hdf5_path(archive_path: str, shrinker: HdsNameShrinker) -> s
         Name shrinker used to keep components within the HDS name limit.
     """
     if not archive_path:
-        return "/MORE/LSST/JSON"
+        return "/MORE/TADPL/JSON"
     components = archive_path_to_hdf5_path_components(archive_path, shrinker)
-    return "/MORE/LSST/" + "/".join(components)
+    return "/MORE/TADPL/" + "/".join(components)
 
 
 def archive_path_to_hdf5_path_components(archive_path: str, shrinker: HdsNameShrinker) -> list[str]:

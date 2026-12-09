@@ -148,7 +148,7 @@ def test_top_level_compatible_mask_routes_to_quality(tmp_path: Path) -> None:
 
 @skip_no_h5py
 def test_top_level_incompatible_mask_routes_to_more_lsst(tmp_path: Path) -> None:
-    """Verify add_array hoists a 3D uint8 mask to /MORE/LSST/MASK as a sub-
+    """Verify add_array hoists a 3D uint8 mask to /MORE/TADPL/MASK as a sub-
     NDF.
     """
     data = np.zeros((2, 3, 4), dtype=np.uint8)
@@ -159,15 +159,15 @@ def test_top_level_incompatible_mask_routes_to_more_lsst(tmp_path: Path) -> None
     with h5py.File(path, "w") as f:
         arch = NdfOutputArchive(f)
         ref = arch.add_array(data, name="mask")
-        assert ref.source == "ndf:/MORE/LSST/MASK/DATA_ARRAY/DATA"
+        assert ref.source == "ndf:/MORE/TADPL/MASK/DATA_ARRAY/DATA"
     with h5py.File(path, "r") as f:
-        assert f["/MORE/LSST/MASK"].attrs["CLASS"] == b"NDF"
-        assert f["/MORE/LSST/MASK/DATA_ARRAY"].attrs["CLASS"] == b"ARRAY"
-        assert f["/MORE/LSST/MASK/DATA_ARRAY/DATA"].shape == data.shape
+        assert f["/MORE/TADPL/MASK"].attrs["CLASS"] == b"NDF"
+        assert f["/MORE/TADPL/MASK/DATA_ARRAY"].attrs["CLASS"] == b"ARRAY"
+        assert f["/MORE/TADPL/MASK/DATA_ARRAY/DATA"].shape == data.shape
         assert f["/QUALITY/QUALITY"].attrs["CLASS"] == b"ARRAY"
         np.testing.assert_array_equal(f["/QUALITY/QUALITY/DATA"][()], expected_quality)
         assert f["/QUALITY/BADBITS"][()] == 255
-        origin = f["/MORE/LSST/MASK/DATA_ARRAY/ORIGIN"]
+        origin = f["/MORE/TADPL/MASK/DATA_ARRAY/ORIGIN"]
         assert origin.dtype == np.int64
         assert origin.shape == (3,)
 
@@ -182,7 +182,7 @@ def test_long_hoisted_component_is_shrunk(tmp_path: Path) -> None:
     with h5py.File(path, "w") as f:
         arch = NdfOutputArchive(f)
         ref = arch.add_array(data, name="noise_realizations/0")
-        assert ref.source.startswith("ndf:/MORE/LSST/")
+        assert ref.source.startswith("ndf:/MORE/TADPL/")
         assert ref.source.endswith("/DATA_ARRAY/DATA")
     with h5py.File(path, "r") as f:
         hdf5_path = ref.source[len("ndf:") :]
@@ -226,20 +226,20 @@ def test_repeated_long_name_gets_distinct_versioned_paths(tmp_path: Path) -> Non
 @skip_no_h5py
 def test_nested_array_hoists_as_sub_ndf(tmp_path: Path) -> None:
     """Verify nested array names produce a CLASS=NDF sub-structure under
-    /MORE/LSST.
+    /MORE/TADPL.
     """
     data = np.array([[1.0, 2.0]], dtype=np.float32)
     path = str(tmp_path / "test.sdf")
     with h5py.File(path, "w") as f:
         arch = NdfOutputArchive(f)
         ref = arch.add_array(data, name="psf/coefficients")
-        assert ref.source == "ndf:/MORE/LSST/PSF/COEFFICIENTS/DATA_ARRAY/DATA"
+        assert ref.source == "ndf:/MORE/TADPL/PSF/COEFFICIENTS/DATA_ARRAY/DATA"
     with h5py.File(path, "r") as f:
         assert "MORE" in f
-        assert "LSST" in f["/MORE"]
-        assert "PSF" in f["/MORE/LSST"]
-        assert "COEFFICIENTS" in f["/MORE/LSST/PSF"]
-        sub = f["/MORE/LSST/PSF/COEFFICIENTS"]
+        assert "TADPL" in f["/MORE"]
+        assert "PSF" in f["/MORE/TADPL"]
+        assert "COEFFICIENTS" in f["/MORE/TADPL/PSF"]
+        sub = f["/MORE/TADPL/PSF/COEFFICIENTS"]
         assert sub.attrs["CLASS"] == b"NDF"
         assert sub["DATA_ARRAY"].attrs["CLASS"] == b"ARRAY"
         np.testing.assert_array_equal(sub["DATA_ARRAY/DATA"][()], data)
@@ -280,9 +280,9 @@ def test_serialize_pointer_writes_subtree_and_returns_pointer(tmp_path: Path) ->
             lambda nested: TinyTree(name="gaussian"),
             key=("psf", 1),
         )
-        assert ptr.path == "/MORE/LSST/PSF/JSON"
+        assert ptr.path == "/MORE/TADPL/PSF/JSON"
     with h5py.File(path, "r") as f:
-        raw = f["/MORE/LSST/PSF/JSON"][()]
+        raw = f["/MORE/TADPL/PSF/JSON"][()]
         joined = b"".join(raw).decode("ascii").rstrip(" ")
         assert '"name":"gaussian"' in joined.replace(" ", "")
 
@@ -307,7 +307,7 @@ def test_serialize_pointer_caches_by_key(tmp_path: Path) -> None:
         )
         assert ptr1 == ptr2
     with h5py.File(path, "r") as f:
-        raw = f["/MORE/LSST/PSF/JSON"][()]
+        raw = f["/MORE/TADPL/PSF/JSON"][()]
         joined = b"".join(raw).decode("ascii").rstrip(" ")
         assert "first" in joined
         assert "second" not in joined
@@ -335,13 +335,13 @@ def test_serialize_pointer_preserves_nested_arrays(tmp_path: Path) -> None:
             ),
             key=("psf", 1),
         )
-        assert ptr.path == "/MORE/LSST/PSF/JSON"
+        assert ptr.path == "/MORE/TADPL/PSF/JSON"
     with h5py.File(path, "r") as f:
-        assert "/MORE/LSST/PSF/JSON" in f
-        assert "/MORE/LSST/PSF/PARAMETERS/DATA_ARRAY/DATA" in f
-        np.testing.assert_array_equal(f["/MORE/LSST/PSF/PARAMETERS/DATA_ARRAY/DATA"][()], payload)
-        assert f["/MORE/LSST/PSF"].attrs["CLASS"] == b"PSF"
-        assert f["/MORE/LSST"].attrs["CLASS"] == b"LSST"
+        assert "/MORE/TADPL/PSF/JSON" in f
+        assert "/MORE/TADPL/PSF/PARAMETERS/DATA_ARRAY/DATA" in f
+        np.testing.assert_array_equal(f["/MORE/TADPL/PSF/PARAMETERS/DATA_ARRAY/DATA"][()], payload)
+        assert f["/MORE/TADPL/PSF"].attrs["CLASS"] == b"PSF"
+        assert f["/MORE/TADPL"].attrs["CLASS"] == b"TADPL"
 
 
 @skip_no_h5py
@@ -359,11 +359,11 @@ def test_serialize_frame_set_records_for_iter(tmp_path: Path) -> None:
             lambda nested: TinyTree(name="proj"),
             key=("frame_set", 1),
         )
-        assert ptr.path == "/MORE/LSST/WCS/PIXEL_TO_SKY/JSON"
+        assert ptr.path == "/MORE/TADPL/WCS/PIXEL_TO_SKY/JSON"
         recorded = list(arch.iter_frame_sets())
         assert len(recorded) == 1
         assert recorded[0][0] is frame_set
-        assert recorded[0][1].path == "/MORE/LSST/WCS/PIXEL_TO_SKY/JSON"
+        assert recorded[0][1].path == "/MORE/TADPL/WCS/PIXEL_TO_SKY/JSON"
 
 
 @skip_no_h5py
@@ -403,13 +403,13 @@ def test_add_structured_array_writes_column_ndfs_with_units(tmp_path: Path) -> N
         col_y = next(c for c in model.columns if c.name == "y")
         assert col_x.unit == u.m
         assert col_y.description == "the y values"
-        assert col_x.data.source == "ndf:/MORE/LSST/REC/X/DATA_ARRAY/DATA"
-        assert col_y.data.source == "ndf:/MORE/LSST/REC/Y/DATA_ARRAY/DATA"
+        assert col_x.data.source == "ndf:/MORE/TADPL/REC/X/DATA_ARRAY/DATA"
+        assert col_y.data.source == "ndf:/MORE/TADPL/REC/Y/DATA_ARRAY/DATA"
     with h5py.File(path, "r") as f:
-        assert f["/MORE/LSST/REC/X"].attrs["CLASS"] == b"NDF"
-        np.testing.assert_array_equal(f["/MORE/LSST/REC/X/DATA_ARRAY/DATA"][()], rec["x"])
-        assert f["/MORE/LSST/REC/Y"].attrs["CLASS"] == b"NDF"
-        np.testing.assert_array_equal(f["/MORE/LSST/REC/Y/DATA_ARRAY/DATA"][()], rec["y"])
+        assert f["/MORE/TADPL/REC/X"].attrs["CLASS"] == b"NDF"
+        np.testing.assert_array_equal(f["/MORE/TADPL/REC/X/DATA_ARRAY/DATA"][()], rec["x"])
+        assert f["/MORE/TADPL/REC/Y"].attrs["CLASS"] == b"NDF"
+        np.testing.assert_array_equal(f["/MORE/TADPL/REC/Y/DATA_ARRAY/DATA"][()], rec["y"])
     with NdfInputArchive.open(path) as archive:
         recovered = archive.get_structured_array(model)
         np.testing.assert_array_equal(recovered, rec)
@@ -429,15 +429,15 @@ def test_add_single_column_structured_array_uses_table_name(tmp_path: Path) -> N
         assert len(model.columns) == 1
         column = model.columns[0]
         assert isinstance(column.data, ArrayReferenceModel)
-        assert column.data.source == "ndf:/MORE/LSST/PSF/PIFF/INTERP/SOLUTION/DATA_ARRAY/DATA"
+        assert column.data.source == "ndf:/MORE/TADPL/PSF/PIFF/INTERP/SOLUTION/DATA_ARRAY/DATA"
         assert column.data.shape == [4]
     with h5py.File(path, "r") as f:
-        assert "PSF" in f["/MORE/LSST"]
-        assert "PIFF" in f["/MORE/LSST/PSF"]
-        assert "INTERP" in f["/MORE/LSST/PSF/PIFF"]
-        assert "SOLUTION" in f["/MORE/LSST/PSF/PIFF/INTERP"]
+        assert "PSF" in f["/MORE/TADPL"]
+        assert "PIFF" in f["/MORE/TADPL/PSF"]
+        assert "INTERP" in f["/MORE/TADPL/PSF/PIFF"]
+        assert "SOLUTION" in f["/MORE/TADPL/PSF/PIFF/INTERP"]
         np.testing.assert_array_equal(
-            f["/MORE/LSST/PSF/PIFF/INTERP/SOLUTION/DATA_ARRAY/DATA"][()],
+            f["/MORE/TADPL/PSF/PIFF/INTERP/SOLUTION/DATA_ARRAY/DATA"][()],
             rec["solution"],
         )
 
@@ -514,7 +514,7 @@ def test_write_without_projection_omits_wcs_component(tmp_path: Path) -> None:
 
 @skip_no_h5py
 def test_mask_sub_ndf_gets_3d_wcs(tmp_path: Path) -> None:
-    """Verify an incompatible mask hoisted to /MORE/LSST/MASK carries a 3D
+    """Verify an incompatible mask hoisted to /MORE/TADPL/MASK carries a 3D
     /WCS.
     """
     rng = np.random.default_rng(42)
@@ -533,10 +533,10 @@ def test_mask_sub_ndf_gets_3d_wcs(tmp_path: Path) -> None:
     with h5py.File(path, "r") as f:
         assert "WCS" in f
         top_lines = [s.decode("ascii") for s in f["/WCS/DATA"][()]]
-        assert "MASK" in f["/MORE/LSST"]
-        assert "WCS" in f["/MORE/LSST/MASK"]
-        assert f["/MORE/LSST/MASK/WCS"].attrs["CLASS"] == b"WCS"
-        mask_lines = [s.decode("ascii") for s in f["/MORE/LSST/MASK/WCS/DATA"][()]]
+        assert "MASK" in f["/MORE/TADPL"]
+        assert "WCS" in f["/MORE/TADPL/MASK"]
+        assert f["/MORE/TADPL/MASK/WCS"].attrs["CLASS"] == b"WCS"
+        mask_lines = [s.decode("ascii") for s in f["/MORE/TADPL/MASK/WCS/DATA"][()]]
         assert top_lines != mask_lines
         mask_text = _hds.decode_ndf_ast_data(mask_lines)
         stripped = [line.lstrip() for line in mask_text.splitlines()]
@@ -555,7 +555,7 @@ def test_mask_sub_ndf_gets_3d_wcs(tmp_path: Path) -> None:
 
 @skip_no_h5py
 def test_mask_sub_ndf_no_wcs_when_image_has_no_projection(tmp_path: Path) -> None:
-    """Verify /MORE/LSST/MASK does not carry /WCS when the image has no
+    """Verify /MORE/TADPL/MASK does not carry /WCS when the image has no
     sky_projection.
     """
     planes = [MaskPlane(f"P{i}", f"Plane {i}") for i in range(12)]
@@ -567,14 +567,14 @@ def test_mask_sub_ndf_no_wcs_when_image_has_no_projection(tmp_path: Path) -> Non
     write(masked, path)
     with h5py.File(path, "r") as f:
         assert "WCS" not in f
-        assert "MASK" in f["/MORE/LSST"]
-        assert "WCS" not in f["/MORE/LSST/MASK"]
+        assert "MASK" in f["/MORE/TADPL"]
+        assert "WCS" not in f["/MORE/TADPL/MASK"]
 
 
 @skip_no_h5py
 def test_write_image_produces_valid_layout(tmp_path: Path) -> None:
     """Verify write() produces a valid NDF layout with DATA_ARRAY, ORIGIN, and
-    /MORE/LSST/JSON.
+    /MORE/TADPL/JSON.
     """
     image = Image(
         np.arange(20, dtype=np.float32).reshape(4, 5),
@@ -593,8 +593,8 @@ def test_write_image_produces_valid_layout(tmp_path: Path) -> None:
         assert len(origin) == 2
         assert not (origin == 0).all()
         assert "MORE" in f
-        assert "LSST" in f["/MORE"]
-        assert "JSON" in f["/MORE/LSST"]
+        assert "TADPL" in f["/MORE"]
+        assert "JSON" in f["/MORE/TADPL"]
 
 
 @skip_no_h5py
@@ -625,14 +625,14 @@ def test_write_image_preserves_opaque_fits_metadata(tmp_path: Path) -> None:
 
 @skip_no_h5py
 def test_write_image_main_json_round_trips_back(tmp_path: Path) -> None:
-    """Verify the main JSON tree at /MORE/LSST/JSON matches write()'s returned
+    """Verify the main JSON tree at /MORE/TADPL/JSON matches write()'s returned
     ArchiveTree.
     """
     image = Image(np.arange(6, dtype=np.float32).reshape(2, 3))
     path = str(tmp_path / "test.sdf")
     tree = write(image, path)
     with h5py.File(path, "r") as f:
-        raw = f["/MORE/LSST/JSON"][()]
+        raw = f["/MORE/TADPL/JSON"][()]
     joined = b"".join(raw).decode("ascii").rstrip(" ")
     recovered = json.loads(joined)
     assert json.loads(tree.model_dump_json()) == recovered

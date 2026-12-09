@@ -58,18 +58,18 @@ _LOG = logging.getLogger(__name__)
 _NDF_FORMAT_VERSION = 1
 """Container layout version this release of `NdfInputArchive` understands."""
 
-_LSST_EXTENSION_PREFIXES = ("/MORE/LSST", "/LSST")
-"""Fixed locations of the LSST extension structure within an NDF.
+_TADPL_EXTENSION_PREFIXES = ("/MORE/TADPL", "/TADPL")
+"""Fixed locations of the tadpl extension structure within an NDF.
 
 Only these top-level locations are searched; nested pointer trees can
 therefore never be mistaken for the main one.
 """
 
 
-def _get_lsst_primitive(
+def _get_tadpl_primitive(
     get_primitive: Callable[[str], HdsPrimitive | None], name: str
 ) -> HdsPrimitive | None:
-    """Find a named primitive in the LSST extension structure.
+    """Find a named primitive in the tadpl extension structure.
 
     Parameters
     ----------
@@ -77,28 +77,28 @@ def _get_lsst_primitive(
         Callable returning the primitive at an absolute path, or `None` if
         there is no primitive there.
     name
-        Component name within the LSST extension, e.g. ``DATA_MODEL``.
+        Component name within the tadpl extension, e.g. ``DATA_MODEL``.
     """
-    for prefix in _LSST_EXTENSION_PREFIXES:
+    for prefix in _TADPL_EXTENSION_PREFIXES:
         if (primitive := get_primitive(f"{prefix}/{name}")) is not None:
             return primitive
     return None
 
 
 def _read_format_version(get_primitive: Callable[[str], HdsPrimitive | None]) -> int | None:
-    """Read the container-layout ``FORMAT_VERSION`` from the LSST extension.
+    """Read the container-layout ``FORMAT_VERSION`` from the tadpl extension.
 
     Returns
     -------
     `int` or `None`
         The container layout version, or `None` if the file has no
         ``FORMAT_VERSION``.  `NdfOutputArchive` always writes one, so absence
-        means either no LSST extension at all -- a Starlink NDF, which has no
+        means either no tadpl extension at all -- a Starlink NDF, which has no
         layout of ours to version and is read by `read_starlink` -- or a
         damaged extension.  Callers decide which of those they are looking at;
         neither may be answered by guessing a version.
     """
-    primitive = _get_lsst_primitive(get_primitive, "FORMAT_VERSION")
+    primitive = _get_tadpl_primitive(get_primitive, "FORMAT_VERSION")
     if primitive is None:
         return None
     # The writer emits the version as a 0-d int32 numpy array; .item()
@@ -107,7 +107,7 @@ def _read_format_version(get_primitive: Callable[[str], HdsPrimitive | None]) ->
 
 
 def _read_archive_info(get_primitive: Callable[[str], HdsPrimitive | None], source: str) -> ArchiveInfo:
-    """Read the schema URL and format version from the LSST extension.
+    """Read the schema URL and format version from the tadpl extension.
 
     Parameters
     ----------
@@ -118,19 +118,19 @@ def _read_archive_info(get_primitive: Callable[[str], HdsPrimitive | None], sour
         Description of the file being read, used in error messages.
     """
     schema_url: str | None = None
-    if (data_model := _get_lsst_primitive(get_primitive, "DATA_MODEL")) is not None:
+    if (data_model := _get_tadpl_primitive(get_primitive, "DATA_MODEL")) is not None:
         lines = data_model.read_char_array()
         schema_url = lines[0].strip() if lines else None
     if not schema_url:
         raise ArchiveReadError(
-            f"Could not read the schema of {source} from /MORE/LSST/DATA_MODEL or /LSST/DATA_MODEL."
+            f"Could not read the schema of {source} from /MORE/TADPL/DATA_MODEL or /TADPL/DATA_MODEL."
         )
     # DATA_MODEL was found, so this is one of our files and carries the layout
     # stamp its writer emits alongside it.
     if (format_version := _read_format_version(get_primitive)) is None:
         raise ArchiveReadError(
             f"Could not read the container format version of {source} from "
-            "/MORE/LSST/FORMAT_VERSION or /LSST/FORMAT_VERSION."
+            "/MORE/TADPL/FORMAT_VERSION or /TADPL/FORMAT_VERSION."
         )
     return ArchiveInfo.from_schema_url(schema_url, format_version=format_version)
 
@@ -194,7 +194,7 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
         """Open the NDF file and yield ``(archive, tree, info)``.
 
         The schema is read from the open document's ``DATA_MODEL`` rather than
-        a separate `get_basic_info` open.  Requires the symmetric LSST JSON
+        a separate `get_basic_info` open.  Requires the symmetric tadpl JSON
         tree; ``partial`` is accepted but not meaningful, since h5py reads
         lazily regardless.
 
@@ -215,7 +215,7 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
         with cls.open(path) as archive:
             if archive._get_main_json_path() is None:
                 raise ArchiveReadError(
-                    f"{path!r} has no LSST JSON tree; only the symmetric read path is supported."
+                    f"{path!r} has no tadpl JSON tree; only the symmetric read path is supported."
                 )
             info = archive.info
             tree_cls = tree_class_for_info(info, path)
@@ -247,7 +247,7 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
                 yield cls(f)
 
     def get_tree[T: ArchiveTree](self, model_type: type[T]) -> T:
-        """Read and validate the main Pydantic tree at ``/MORE/LSST/JSON``.
+        """Read and validate the main Pydantic tree at ``/MORE/TADPL/JSON``.
 
         Parameters
         ----------
@@ -257,7 +257,7 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
         json_path = self._get_main_json_path()
         if json_path is None:
             raise ArchiveReadError(
-                "File has no /MORE/LSST/JSON tree; this is either a "
+                "File has no /MORE/TADPL/JSON tree; this is either a "
                 "Starlink-only NDF (use ndf.read_starlink() for auto-detect) or "
                 "the file was written by an unrelated tool."
             )
@@ -368,8 +368,8 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
         return _read_archive_info(self._get_optional_primitive, repr(self._file.filename))
 
     def _get_main_json_path(self) -> str | None:
-        """Return the path of the main LSST JSON tree, if present."""
-        for prefix in _LSST_EXTENSION_PREFIXES:
+        """Return the path of the main tadpl JSON tree, if present."""
+        for prefix in _TADPL_EXTENSION_PREFIXES:
             path = f"{prefix}/JSON"
             if self._has_model_path(path):
                 return path
@@ -378,7 +378,7 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
     def _check_format_version(self) -> None:
         """Read FORMAT_VERSION from the NDF top-level structure and check it.
 
-        A file carrying an LSST JSON tree was written by this package and so
+        A file carrying a tadpl JSON tree was written by this package and so
         must carry the layout stamp too; a missing stamp there is a damaged
         file, not a legacy one.  A Starlink NDF has no JSON tree and no layout
         of ours to version, so there is nothing to check -- those are read by
@@ -392,8 +392,8 @@ class NdfInputArchive(InputArchive[NdfPointerModel]):
         if on_disk is None:
             if self._get_main_json_path() is not None:
                 raise ArchiveReadError(
-                    f"{self._file.filename!r} has an LSST JSON tree but no container format version "
-                    "at /MORE/LSST/FORMAT_VERSION or /LSST/FORMAT_VERSION."
+                    f"{self._file.filename!r} has a tadpl JSON tree but no container format version "
+                    "at /MORE/TADPL/FORMAT_VERSION or /TADPL/FORMAT_VERSION."
                 )
             return
         _check_format_version("ndf", on_disk, _NDF_FORMAT_VERSION)
@@ -428,7 +428,7 @@ def read_starlink[T: Any](cls_: type[T], path: ResourcePathExpression) -> T:
     """Reconstruct a `~tadpl.Image` or `~tadpl.MaskedImage`
     from a schema-less Starlink NDF.
 
-    Files written by this package carry a ``/MORE/LSST/JSON`` tree and are
+    Files written by this package carry a ``/MORE/TADPL/JSON`` tree and are
     read through the generic `tadpl.serialization.read_archive` /
     `tadpl.serialization.open_archive`.  A Starlink-produced NDF has
     no such tree and therefore no schema, so it cannot go through that
@@ -454,13 +454,13 @@ def read_starlink[T: Any](cls_: type[T], path: ResourcePathExpression) -> T:
     Raises
     ------
     ArchiveReadError
-        If the file has an LSST JSON tree (use the generic ``read_archive``
+        If the file has a tadpl JSON tree (use the generic ``read_archive``
         instead) or no recognised ``DATA_ARRAY`` component.
     """
     with NdfInputArchive.open(path) as archive:
         if archive._get_main_json_path() is not None:
             raise ArchiveReadError(
-                f"{path!r} has an LSST JSON tree; read it with serialization.read_archive()/open_archive()."
+                f"{path!r} has a tadpl JSON tree; read it with serialization.read_archive()/open_archive()."
             )
         return _read_auto_detect(cls_, archive)
 

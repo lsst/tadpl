@@ -162,7 +162,7 @@ def test_ndf_basic_info_ignores_nested_json(tmp_path: Path) -> None:
     # sorts before "JSON" so a depth-first scan would hit it first.
     payload = json.dumps({"schema_url": "https://images.lsst.io/schemas/aaa_child-9.9.9"})
     with h5py.File(path, "a") as handle:
-        child = handle.require_group("MORE/LSST/AAA")
+        child = handle.require_group("MORE/TADPL/AAA")
         child.create_dataset("JSON", data=np.frombuffer(payload.encode("utf-8"), dtype=np.uint8))
     info = NdfInputArchive.get_basic_info(path)
     assert info.schema_name == "image"

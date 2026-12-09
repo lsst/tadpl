@@ -60,7 +60,7 @@ from ._model import HdsPrimitive, HdsStructure, Ndf, NdfArray, NdfContainer, Ndf
 _NDF_FORMAT_VERSION = 1
 """Container layout version for files written by `NdfOutputArchive`.
 
-Bumps when the NDF layout (NdfDocument shape, .MORE.LSST contents)
+Bumps when the NDF layout (NdfDocument shape, .MORE.TADPL contents)
 changes. Independent of any data-model ``SCHEMA_VERSION``.
 """
 
@@ -175,7 +175,7 @@ def _get_archive_layout(obj: Any) -> dict[str, Any]:
     if isinstance(obj, ColorImage):
         return {
             "root": NdfContainer(),
-            "lsst_path": "/LSST",
+            "tadpl_path": "/TADPL",
             "direct_ndf_array_paths": {
                 "red": "/RED",
                 "green": "/GREEN",
@@ -275,11 +275,11 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
     root
         Root NDF or NDF container to populate; a new empty ``Ndf`` is created
         when `None`.
-    lsst_path
-        HDS path under which the LSST extension is written.
+    tadpl_path
+        HDS path under which the tadpl extension is written.
     direct_ndf_array_paths
         Mapping from archive path to NDF array path for arrays written
-        directly as NDF components rather than into the LSST extension.
+        directly as NDF components rather than into the tadpl extension.
     wcs_ndf_paths
         NDF paths for which WCS information is written.
     """
@@ -290,14 +290,14 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
         compression_options: Mapping[str, Any] | None = None,
         opaque_metadata: FitsOpaqueMetadata | None = None,
         root: Ndf | NdfContainer | None = None,
-        lsst_path: str = "/MORE/LSST",
+        tadpl_path: str = "/MORE/TADPL",
         direct_ndf_array_paths: Mapping[str, str] | None = None,
         wcs_ndf_paths: Sequence[str] = ("/",),
     ) -> None:
         super().__init__()
         self._file = file
         self._document = NdfDocument(root=root if root is not None else Ndf())
-        self._lsst_path = lsst_path.rstrip("/") or "/LSST"
+        self._tadpl_path = tadpl_path.rstrip("/") or "/TADPL"
         self._direct_ndf_array_paths = dict(direct_ndf_array_paths) if direct_ndf_array_paths else {}
         self._wcs_ndf_paths = tuple(wcs_ndf_paths)
         self._bbox_array_struct_paths: set[str] = set()
@@ -320,7 +320,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
         compression_options: Mapping[str, Any] | None = None,
         opaque_metadata: FitsOpaqueMetadata | None = None,
         root: Ndf | NdfContainer | None = None,
-        lsst_path: str = "/MORE/LSST",
+        tadpl_path: str = "/MORE/TADPL",
         direct_ndf_array_paths: Mapping[str, str] | None = None,
         wcs_ndf_paths: Sequence[str] = ("/",),
     ) -> Iterator[Self]:
@@ -344,11 +344,11 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
         root
             Root NDF or NDF container to populate; a new empty ``Ndf`` is
             created when `None`.
-        lsst_path
-            HDS path under which the LSST extension is written.
+        tadpl_path
+            HDS path under which the tadpl extension is written.
         direct_ndf_array_paths
             Mapping from archive path to NDF array path for arrays written
-            directly as NDF components rather than into the LSST extension.
+            directly as NDF components rather than into the tadpl extension.
         wcs_ndf_paths
             NDF paths for which WCS information is written.
         """
@@ -364,7 +364,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
                 compression_options=compression_options,
                 opaque_metadata=opaque_metadata,
                 root=root,
-                lsst_path=lsst_path,
+                tadpl_path=tadpl_path,
                 direct_ndf_array_paths=direct_ndf_array_paths,
                 wcs_ndf_paths=wcs_ndf_paths,
             )
@@ -384,10 +384,10 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
 
         Writes the canonical NDF ``/WCS`` HDS structure (an AST channel
         text dump that KAPPA / hdstrace expect) when ``sky_projection`` is
-        provided. A native mask sub-NDF at ``/MORE/LSST/MASK`` gets a 3D
+        provided. A native mask sub-NDF at ``/MORE/TADPL/MASK`` gets a 3D
         WCS whose first two axes reuse the parent's sky projection and
         whose third axis is the mask-byte coordinate. The JSON tree at
-        ``<lsst_path>/JSON`` remains the source of truth for symmetric
+        ``<tadpl_path>/JSON`` remains the source of truth for symmetric
         round-trips; ``/WCS`` is for Starlink tools. Auto-detect read of
         ``/WCS/DATA`` into a typed ``SkyProjection`` is a follow-up.
 
@@ -408,14 +408,16 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
             self._document.ensure_ndf("/").set_units(_unit_to_ndf_string(unit))
         json_text = tree.model_dump_json()
         # Let ensure_structure derive types from path-component names so
-        # /MORE/LSST/... gets <MORE> stay as EXT and <LSST> typed LSST,
+        # /MORE/TADPL/... gets <MORE> stay as EXT and <TADPL> typed TADPL,
         # mirroring HDS convention.
-        lsst = self._ensure_model_structure(self._lsst_path)
-        lsst.children["JSON"] = HdsPrimitive.char_array([json_text], width=max(80, len(json_text)))
-        lsst.children["DATA_MODEL"] = HdsPrimitive.char_scalar(
+        extension = self._ensure_model_structure(self._tadpl_path)
+        extension.children["JSON"] = HdsPrimitive.char_array([json_text], width=max(80, len(json_text)))
+        extension.children["DATA_MODEL"] = HdsPrimitive.char_scalar(
             tree.schema_url, width=max(80, len(tree.schema_url))
         )
-        lsst.children["FORMAT_VERSION"] = HdsPrimitive.array(np.array(_NDF_FORMAT_VERSION, dtype=np.int32))
+        extension.children["FORMAT_VERSION"] = HdsPrimitive.array(
+            np.array(_NDF_FORMAT_VERSION, dtype=np.int32)
+        )
         primary = self._opaque_metadata.headers.get(ExtensionKey())
         if primary is not None and len(primary):
             cards = _fits_header_records(primary)
@@ -437,9 +439,9 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
         for ndf_path in self._wcs_ndf_paths:
             if self._has_model_path(ndf_path):
                 self._document.ensure_ndf(ndf_path).set_wcs(NdfWcs(lines))
-        if self._has_model_path("/MORE/LSST/MASK"):
+        if self._has_model_path("/MORE/TADPL/MASK"):
             mask_origin = _origin_from_bbox(bbox) if bbox is not None else (0, 0)
-            mask_ndim = self._model_array_ndim("/MORE/LSST/MASK/DATA_ARRAY")
+            mask_ndim = self._model_array_ndim("/MORE/TADPL/MASK/DATA_ARRAY")
             mask_origin = (*mask_origin, *((0,) * max(0, mask_ndim - len(mask_origin))))
             mask_ast_frame_set = sky_projection._pixel_to_sky._get_ast_frame_set()
             mask_text = _show_mask_ast_for_ndf(
@@ -447,7 +449,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
                 mask_origin,
                 labels=("x", "y", "mask-byte"),
             )
-            self._document.ensure_ndf("/MORE/LSST/MASK").set_wcs(NdfWcs(_hds.encode_ndf_ast_data(mask_text)))
+            self._document.ensure_ndf("/MORE/TADPL/MASK").set_wcs(NdfWcs(_hds.encode_ndf_ast_data(mask_text)))
 
     def serialize_direct[T: pydantic.BaseModel | None](
         self, name: str, serializer: Callable[[OutputArchive[NdfPointerModel]], T]
@@ -468,12 +470,12 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
         model = self.serialize_direct(name, serializer)
         json_text = model.model_dump_json()
         # Store the JSON document as a "JSON" child of the target structure,
-        # mirroring the main /MORE/LSST/JSON tree. Writing it at the target
+        # mirroring the main /MORE/TADPL/JSON tree. Writing it at the target
         # path itself would clobber any nested arrays the serializer added
         # under that path (IR.write_to_hdf5 deletes the existing node before
         # writing a primitive).
         # ensure_structure derives the HDS type from the leaf name, so
-        # /MORE/LSST/PSF is typed <PSF> rather than the generic <EXT>.
+        # /MORE/TADPL/PSF is typed <PSF> rather than the generic <EXT>.
         target = self._ensure_model_structure(target_path)
         target.children["JSON"] = HdsPrimitive.char_array([json_text], width=max(80, len(json_text)))
         self._flush()
@@ -507,7 +509,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
             raise ValueError("Anonymous arrays are not supported in the NDF archive.")
         name, version = self._register_name(name)
         # Recognised top-level names go to standard NDF locations.
-        # Anything else hoists under /MORE/LSST.
+        # Anything else hoists under /MORE/TADPL.
         if name == "image":
             root = self._document.ensure_ndf("/")
             root.set_array_component(
@@ -540,7 +542,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
                 if array.ndim == 3 and array.dtype in self._COMPATIBLE_MASK_DTYPES:
                     self._set_quality_array(self._collapse_mask_to_quality(array))
                     self._bbox_array_struct_paths.add("/QUALITY/QUALITY")
-                mask_ndf = self._document.ensure_ndf("/MORE/LSST/MASK")
+                mask_ndf = self._document.ensure_ndf("/MORE/TADPL/MASK")
                 mask_ndf.set_array_component(
                     "DATA_ARRAY",
                     array,
@@ -548,8 +550,8 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
                     bad_pixel=False,
                     compression_options=self._compression_options,
                 )
-                path = "/MORE/LSST/MASK/DATA_ARRAY/DATA"
-                self._bbox_array_struct_paths.add("/MORE/LSST/MASK/DATA_ARRAY")
+                path = "/MORE/TADPL/MASK/DATA_ARRAY/DATA"
+                self._bbox_array_struct_paths.add("/MORE/TADPL/MASK/DATA_ARRAY")
         elif name in self._direct_ndf_array_paths:
             sub_ndf_path = self._direct_ndf_array_paths[name]
             sub_ndf = self._document.ensure_ndf(sub_ndf_path)
@@ -563,7 +565,7 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
             self._bbox_array_struct_paths.add(f"{sub_ndf_path}/DATA_ARRAY")
         else:
             # Hoisted numeric arrays are wrapped as sub-NDFs under
-            # /MORE/LSST/<UPPER_PATH> so Starlink tools (KAPPA `display`,
+            # /MORE/TADPL/<UPPER_PATH> so Starlink tools (KAPPA `display`,
             # `hdstrace`, etc.) can inspect them just like the main image.
             # The sub-NDF has the canonical layout: top-level group with
             # CLASS="NDF" containing a DATA_ARRAY structure (CLASS="ARRAY")
@@ -725,12 +727,12 @@ class NdfOutputArchive(OutputArchive[NdfPointerModel]):
         archive_path
             Serialization archive path to translate.
         """
-        if self._lsst_path == "/MORE/LSST":
+        if self._tadpl_path == "/MORE/TADPL":
             return archive_path_to_hdf5_path(archive_path, self._name_shrinker)
         if not archive_path:
-            return f"{self._lsst_path}/JSON"
+            return f"{self._tadpl_path}/JSON"
         components = archive_path_to_hdf5_path_components(archive_path, self._name_shrinker)
-        return f"{self._lsst_path}/{'/'.join(components)}"
+        return f"{self._tadpl_path}/{'/'.join(components)}"
 
     def _register_hdf5_path(self, hdf5_path: str, logical_id: str) -> None:
         """Record that ``logical_id`` owns ``hdf5_path``; raise on collision.

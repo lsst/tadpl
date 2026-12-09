@@ -84,7 +84,7 @@ URL scheme
 where ``SCHEMA_URL_BASE`` is a class-level constant that defaults to ``https://tadpl.lsst.io/schemas``.
 The schemas of this package that were first published as part of ``lsst.images`` set it to ``https://images.lsst.io/schemas``, so the URL written for them, such as the one for ``image`` above, never changes.
 External packages providing their own schemas override it so their URLs are minted under a documentation site they control; readers accept any ``http(s)`` URL whose final directory is ``schemas``, without restricting the host.
-The same URL appears in the FITS ``DATAMODL`` keyword and the NDF ``.MORE.LSST.DATA_MODEL`` component so the data model is visible to tooling without parsing the JSON tree.
+The same URL appears in the FITS ``DATAMODL`` keyword and the NDF ``.MORE.TADPL.DATA_MODEL`` component so the data model is visible to tooling without parsing the JSON tree.
 The URL resolves to a generated documentation page for that schema version, with the raw JSON Schema document published alongside it at ``{schema_url}.json``; see :ref:`tadpl-frozen-schemas`.
 Readers never fetch it: version compatibility is decided entirely by the ``schema_version`` / ``min_read_version`` stamps.
 
@@ -130,7 +130,7 @@ Fresh in-memory construction remains free to omit the instance fields: serialize
 The container version is required for the same reason: a writer always stamps the layout it wrote, so a missing stamp is a damaged file rather than an old one, and guessing would guess at the layout.
 Where each backend applies that differs only in how a file is recognized as one this package wrote.
 Every FITS file the reader can open is ours already — the container cards it needs carry no defaults — so ``FMTVER`` is required outright, and a file without it is reported as such instead of failing later on a missing card.
-An NDF, by contrast, can be a Starlink product with no LSST extension at all: those have no layout of ours to version and are read by `~tadpl.ndf.read_starlink`, so ``FORMAT_VERSION`` is required only of a file carrying an LSST JSON tree.
+An NDF, by contrast, can be a Starlink product with no tadpl extension at all: those have no layout of ours to version and are read by `~tadpl.ndf.read_starlink`, so ``FORMAT_VERSION`` is required only of a file carrying a tadpl JSON tree.
 
 Evolving a schema
 =================

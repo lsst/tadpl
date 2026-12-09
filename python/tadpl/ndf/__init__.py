@@ -23,7 +23,7 @@ create archival products.
 Files written by this archive are valid NDF files readable by
 applications and libraries from the
 `Starlink Software Collection <https://starlink.eao.hawaii.edu>`_
-(KAPPA, ``hdstrace``, CUPID, etc.) although the LSST data model adds
+(KAPPA, ``hdstrace``, CUPID, etc.) although this package adds
 extensions that are not known to the Starlink tooling.
 
 The NDF data model is described in
@@ -36,7 +36,7 @@ the WCS is stored as a serialized AST FrameSet, modified to include a ``GRID``
 frame in addition to a ``PIXEL`` frame, in the ``.WCS`` component.
 Starlink tools only allow 8-bit masks so the mask is stored directly as a
 ``QUALITY`` component when only 8 bits are needed but if more bits are
-required the full mask is stored in the ``.MORE.LSST.MASK`` extension as
+required the full mask is stored in the ``.MORE.TADPL.MASK`` extension as
 a 3-D unsigned byte NDF where the third dimension matches the internal
 representation of the 3-D mask. The ``QUALITY`` component includes a collapsed
 version of the full mask to enable Starlink software to apply a coarse mask.
@@ -47,10 +47,10 @@ Since the NDF data model has a subset that is compatible with the
 `~tadpl.MaskedImage` with full data, variance, mask, WCS, and FITS
 header support, although of course any extensions will be ignored.
 
-For image types that hold more than a `~tadpl.MaskedImage` the LSST
-components are stored in the ``.MORE.LSST`` extension, including the ``JSON``
+For image types that hold more than a `~tadpl.MaskedImage` the other
+components are stored in the ``.MORE.TADPL`` extension, including the ``JSON``
 component containing the Pydantic models. Data arrays are represented as
-NDFs in the ``.MORE.LSST`` extension and referenced by path from the JSON.
+NDFs in the ``.MORE.TADPL`` extension and referenced by path from the JSON.
 Tabular data is not supported by the NDF data model and is not currently
 representable. It is expected that they would become individual columns
 in an extension, all with the same length.

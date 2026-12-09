@@ -141,8 +141,8 @@ def test_ndf_layout() -> None:
     with RoundtripNdf(color_image, "ColorImage") as roundtrip:
         f = roundtrip.inspect()
         assert _cls(f["/"]) == "EXT"
-        assert "LSST" in f
-        assert "JSON" in f["/LSST"]
+        assert "TADPL" in f
+        assert "JSON" in f["/TADPL"]
         assert "MORE" not in f
         for channel, index in (("RED", 0), ("GREEN", 1), ("BLUE", 2)):
             assert channel in f

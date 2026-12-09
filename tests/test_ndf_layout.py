@@ -105,14 +105,14 @@ def test_image_layout() -> None:
         assert int(origin[1]) == 10  # y_min
 
         # /MORE is the standard NDF extension container (EXT) and
-        # /MORE/LSST carries the type "LSST" matching its name.
+        # /MORE/TADPL carries the type "TADPL" matching its name.
         assert "MORE" in f
         assert _cls(f["/MORE"]) == "EXT"
-        assert "LSST" in f["/MORE"]
-        assert _cls(f["/MORE/LSST"]) == "LSST"
+        assert "TADPL" in f["/MORE"]
+        assert _cls(f["/MORE/TADPL"]) == "TADPL"
 
         # Main JSON serialisation tree is present.
-        assert "JSON" in f["/MORE/LSST"]
+        assert "JSON" in f["/MORE/TADPL"]
 
 
 @skip_no_h5py
@@ -122,7 +122,7 @@ def test_masked_image_compatible_mask_layout() -> None:
 
     Even though the mask schema has only 2 planes (which would fit in a single
     NDF QUALITY byte), MaskedImage writes the native 3-D uint8 backing array
-    in ``/MORE/LSST/MASK`` and a direct 2-D copy in ``/QUALITY``.
+    in ``/MORE/TADPL/MASK`` and a direct 2-D copy in ``/QUALITY``.
     """
     planes = [MaskPlane("BAD", "Bad pixel"), MaskPlane("SAT", "Saturated")]
     schema = MaskSchema(planes)  # default dtype=uint8, mask_size=1
@@ -155,24 +155,24 @@ def test_masked_image_compatible_mask_layout() -> None:
         assert not bad_pixel[()]
         assert f["/QUALITY/BADBITS"][()] == 255
 
-        # /MORE/LSST/MASK is a sub-NDF (CLASS="NDF") with a
+        # /MORE/TADPL/MASK is a sub-NDF (CLASS="NDF") with a
         # canonical DATA_ARRAY structure containing DATA + ORIGIN.
         assert "MORE" in f
-        assert "LSST" in f["/MORE"]
-        assert "MASK" in f["/MORE/LSST"]
-        assert _cls(f["/MORE/LSST/MASK"]) == "NDF"
-        assert _cls(f["/MORE/LSST/MASK/DATA_ARRAY"]) == "ARRAY"
-        mask_ds = f["/MORE/LSST/MASK/DATA_ARRAY/DATA"]
+        assert "TADPL" in f["/MORE"]
+        assert "MASK" in f["/MORE/TADPL"]
+        assert _cls(f["/MORE/TADPL/MASK"]) == "NDF"
+        assert _cls(f["/MORE/TADPL/MASK/DATA_ARRAY"]) == "ARRAY"
+        mask_ds = f["/MORE/TADPL/MASK/DATA_ARRAY/DATA"]
         assert _hds_type(mask_ds) == "_UBYTE"
         assert mask_ds.ndim == 3
         assert mask_ds.shape == (1, 4, 5)
         assert _hds_shape(mask_ds) == (5, 4, 1)
-        origin = f["/MORE/LSST/MASK/DATA_ARRAY/ORIGIN"]
+        origin = f["/MORE/TADPL/MASK/DATA_ARRAY/ORIGIN"]
         assert origin.dtype == np.int64
         # The mask shares the parent image's bbox; the trailing mask
         # byte axis keeps a zero origin.
         assert list(origin[()]) == [20, 10, 0]
-        bad_pixel = f["/MORE/LSST/MASK/DATA_ARRAY/BAD_PIXEL"]
+        bad_pixel = f["/MORE/TADPL/MASK/DATA_ARRAY/BAD_PIXEL"]
         assert _hds_type(bad_pixel) == "_LOGICAL"
         assert not bad_pixel[()]
 
@@ -212,20 +212,20 @@ def test_masked_image_incompatible_mask_layout() -> None:
         np.testing.assert_array_equal(quality_ds[()], expected_quality)
         assert f["/QUALITY/BADBITS"][()] == 255
 
-        # /MORE/LSST/MASK is a sub-NDF.
+        # /MORE/TADPL/MASK is a sub-NDF.
         assert "MORE" in f
-        assert "LSST" in f["/MORE"]
-        assert "MASK" in f["/MORE/LSST"]
-        assert _cls(f["/MORE/LSST/MASK"]) == "NDF"
-        assert _cls(f["/MORE/LSST/MASK/DATA_ARRAY"]) == "ARRAY"
+        assert "TADPL" in f["/MORE"]
+        assert "MASK" in f["/MORE/TADPL"]
+        assert _cls(f["/MORE/TADPL/MASK"]) == "NDF"
+        assert _cls(f["/MORE/TADPL/MASK/DATA_ARRAY"]) == "ARRAY"
 
-        ds = f["/MORE/LSST/MASK/DATA_ARRAY/DATA"]
+        ds = f["/MORE/TADPL/MASK/DATA_ARRAY/DATA"]
         assert _hds_type(ds) == "_UBYTE"
         assert ds.ndim == 3
         rows, cols = image.array.shape
         assert ds.shape == (2, rows, cols)
         assert _hds_shape(ds) == (cols, rows, 2)
-        bad_pixel = f["/MORE/LSST/MASK/DATA_ARRAY/BAD_PIXEL"]
+        bad_pixel = f["/MORE/TADPL/MASK/DATA_ARRAY/BAD_PIXEL"]
         assert _hds_type(bad_pixel) == "_LOGICAL"
         assert not bad_pixel[()]
 
@@ -254,7 +254,7 @@ def test_masked_image_many_plane_mask_layout() -> None:
         assert quality_ds.shape == image.array.shape
         np.testing.assert_array_equal(quality_ds[()], expected_quality)
         assert f["/QUALITY/BADBITS"][()] == 255
-        ds = f["/MORE/LSST/MASK/DATA_ARRAY/DATA"]
+        ds = f["/MORE/TADPL/MASK/DATA_ARRAY/DATA"]
         assert _hds_type(ds) == "_UBYTE"
         assert ds.ndim == 3
         rows, cols = image.array.shape

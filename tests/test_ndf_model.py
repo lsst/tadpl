@@ -57,7 +57,7 @@ def test_ndf_document_writes_standard_components(tmp_path: Path) -> None:
     )
     document.root.set_wcs(NdfWcs(wcs_lines))
     document.root.set_units("adu")
-    lsst = document.root.ensure_lsst_extension()
+    lsst = document.root.ensure_tadpl_extension()
     lsst.children["JSON"] = HdsPrimitive.char_array(['{"kind":"image"}'], width=80)
 
     path = str(tmp_path / "test.sdf")
@@ -77,7 +77,7 @@ def test_ndf_document_writes_standard_components(tmp_path: Path) -> None:
         assert _hds.read_char_array(f["/WCS/DATA"]) == wcs_lines
         assert f["/UNITS"].shape == ()
         assert f["/UNITS"][()].decode("ascii").rstrip(" ") == "adu"
-        assert _hds.read_char_array(f["/MORE/LSST/JSON"]) == ['{"kind":"image"}']
+        assert _hds.read_char_array(f["/MORE/TADPL/JSON"]) == ['{"kind":"image"}']
 
 
 @skip_no_h5py

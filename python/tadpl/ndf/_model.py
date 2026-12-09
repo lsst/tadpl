@@ -329,7 +329,7 @@ class HdsStructure:
 
         In HDS each structure carries a type tag distinct from its name.
         Newly-created structures here default to having the part name as
-        their type (e.g. ``/MORE/LSST/PSF`` → types ``EXT``, ``LSST``,
+        their type (e.g. ``/MORE/TADPL/PSF`` → types ``EXT``, ``TADPL``,
         ``PSF``). The well-known NDF extension container ``MORE`` is the
         sole exception and defaults to ``EXT``. Pass ``hds_type`` to
         override the type on the leaf component only; existing structures
@@ -597,13 +597,13 @@ class Ndf(HdsStructure):
         lines = node.read_char_array()
         return lines[0] if lines else ""
 
-    def ensure_lsst_extension(self, *, base_path: str = "MORE/LSST") -> HdsStructure:
-        """Return or create the LSST extension structure for this NDF.
+    def ensure_tadpl_extension(self, *, base_path: str = "MORE/TADPL") -> HdsStructure:
+        """Return or create the tadpl extension structure for this NDF.
 
         Parameters
         ----------
         base_path
-            Path to the LSST extension structure within the NDF.
+            Path to the tadpl extension structure within the NDF.
         """
         return self.ensure_structure(base_path, "EXT")
 
