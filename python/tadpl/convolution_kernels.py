@@ -302,7 +302,7 @@ class ImageBasisConvolutionKernel(ConvolutionKernel):
         """Convert to a legacy `lsst.afw.math.LinearCombinationKernel`.
 
         This only works if all spatial variation is handled by
-        `tadpl.ChebyshevField`.
+        `~tadpl.fields.ChebyshevField`.
         """
         from lsst.afw.math import FixedKernel as LegacyFixedKernel
         from lsst.afw.math import LinearCombinationKernel as LegacyLinearCombinationKernel
