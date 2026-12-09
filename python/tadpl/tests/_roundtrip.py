@@ -48,8 +48,9 @@ class TemporaryButler:
         ``zarr``, ...) to bind to every storage class registered by
         ``**kwargs``.  When set, the datastore config is overlaid so that
         ``tadpl.formatters.GenericFormatter`` writes that format for
-        those storage classes, overriding its ``.fits`` default.  Leave as
-        `None` to keep the default formatter behaviour.
+        those storage classes.  Leave as `None` to use the formatters that
+        the butler configuration names, which need not be part of this
+        package.
     recipe
         Optional write recipe to bind to every storage class registered by
         ``**kwargs``.

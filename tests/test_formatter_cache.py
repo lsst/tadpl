@@ -48,7 +48,7 @@ def test_free_component_reads_share_one_open(masked_image: MaskedImage) -> None:
     """Verify multiple free component reads share a single
     serialization.open_archive call.
     """
-    with TemporaryButler(masked_image="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
         helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
         with _count_ser_opens() as mocked:
@@ -65,7 +65,7 @@ def test_free_component_reads_share_one_open(masked_image: MaskedImage) -> None:
 
 def test_cached_components_are_independent(masked_image: MaskedImage) -> None:
     """Verify repeated component reads return equal but independent objects."""
-    with TemporaryButler(masked_image="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
         helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
         ref = helper.masked_image.makeComponentRef("sky_projection")
@@ -78,7 +78,7 @@ def test_cached_components_are_independent(masked_image: MaskedImage) -> None:
 
 def test_pixel_component_falls_back_to_file(masked_image: MaskedImage) -> None:
     """Verify pixel component reads bypass the cache and re-open the file."""
-    with TemporaryButler(masked_image="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
         helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
         with _count_ser_opens() as mocked:
@@ -92,7 +92,7 @@ def test_pixel_component_falls_back_to_file(masked_image: MaskedImage) -> None:
 
 def test_parameterized_read_bypasses_cache(masked_image: MaskedImage) -> None:
     """Verify a parameterized (bbox) component read bypasses the cache."""
-    with TemporaryButler(masked_image="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
         helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
         bbox = masked_image.bbox
@@ -112,7 +112,7 @@ def test_full_read_populates_cache(masked_image: MaskedImage) -> None:
     """Verify a full object read populates the cache for subsequent component
     reads.
     """
-    with TemporaryButler(masked_image="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
         helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
         helper.butler.get(helper.masked_image)
@@ -126,7 +126,7 @@ def test_cache_invalidated_across_datasets(masked_image: MaskedImage) -> None:
     """Verify the cache is invalidated when switching between dataset
     references.
     """
-    with TemporaryButler(mi_a="MaskedImageV2", mi_b="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", mi_a="MaskedImageV2", mi_b="MaskedImageV2") as helper:
         helper.butler.put(masked_image, helper.mi_a)
         helper.butler.put(masked_image, helper.mi_b)
         _reset_cache()

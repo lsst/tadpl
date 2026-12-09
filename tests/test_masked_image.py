@@ -747,7 +747,7 @@ def test_butler_get_reads_planes_together(monkeypatch: pytest.MonkeyPatch) -> No
         Image(rng.normal(100.0, 8.0, size=(4, 8192)), dtype=np.float64, unit=u.nJy),
         mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is very bad, possibly downright evil.")]),
     )
-    with TemporaryButler(masked_image="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
         helper.butler.put(mi, helper.masked_image)
         reads = _track_array_reads(monkeypatch, hold_until=3)
         result = helper.butler.get(helper.masked_image)
