@@ -105,21 +105,18 @@ def register_schema_class(cls: type[ArchiveTree]) -> None:
 
     Notes
     -----
-    A class replaces the one registered under its name when the two have
-    the same module and qualified name, as the classes of a module that is
-    executed again do (a module dropped from `sys.modules` and imported a
-    second time).  Raises `RuntimeError` when any other class is registered
-    under an existing name.
+    No-op when the same class is registered again (re-import during
+    tests).  Raises `RuntimeError` when a *different* class is
+    registered under an existing name.
 
     Intended to be called from ``ArchiveTree.__pydantic_init_subclass__``;
     not part of the public API.
     """
     key = cls.SCHEMA_NAME
     existing = _REGISTRY.get(key)
-    if existing is not None and (existing.__module__, existing.__qualname__) != (
-        cls.__module__,
-        cls.__qualname__,
-    ):
+    if existing is cls:
+        return
+    if existing is not None:
         raise RuntimeError(
             f"Schema {cls.SCHEMA_NAME!r} is already registered to "
             f"{existing.__qualname__}; refusing to replace it with "
