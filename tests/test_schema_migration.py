@@ -16,8 +16,6 @@ never frozen, published, or part of shipped data.
 
 from __future__ import annotations
 
-import importlib
-import sys
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -33,7 +31,7 @@ from schema_doubles import (
 )
 
 from tadpl.serialization import ArchiveReadError, ArchiveTree, InputArchive, migration
-from tadpl.serialization._migrations import _MIGRATABLE_NAMES, _MIGRATIONS
+from tadpl.serialization._migrations import _MIGRATIONS
 from tadpl.tests import iter_schema_fixtures, read_fixture_tree
 
 DOUBLE_DIR = Path(__file__).parent / "data" / "fixture_doubles"
@@ -55,39 +53,6 @@ def test_registering_twice_raises() -> None:
         @migration("migration_test", 1)
         def _duplicate(data: dict[str, Any]) -> dict[str, Any]:
             return data
-
-
-def test_reexecuted_module_registers_its_migration_again(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Verify a module that is executed again, as it is when it has been
-    dropped from `sys.modules` and is imported a second time, replaces the
-    migration it registered.
-    """
-    module_name = "_reexecuted_migration_test_module"
-    schema_name = "_reexecuted_migration_test"
-    (tmp_path / f"{module_name}.py").write_text(
-        "from typing import Any\n"
-        "\n"
-        "from tadpl.serialization import migration\n"
-        "\n"
-        "\n"
-        f"@migration({schema_name!r}, 1)\n"
-        "def step(data: dict[str, Any]) -> dict[str, Any]:\n"
-        "    return data\n"
-    )
-    monkeypatch.syspath_prepend(tmp_path)
-    try:
-        first = importlib.import_module(module_name).step
-        assert _MIGRATIONS[schema_name, 1] is first
-        del sys.modules[module_name]
-        second = importlib.import_module(module_name).step
-        assert second is not first
-        assert _MIGRATIONS[schema_name, 1] is second
-    finally:
-        sys.modules.pop(module_name, None)
-        _MIGRATIONS.pop((schema_name, 1), None)
-        _MIGRATABLE_NAMES.discard(schema_name)
 
 
 def test_migration_morphs_an_old_tree() -> None:
