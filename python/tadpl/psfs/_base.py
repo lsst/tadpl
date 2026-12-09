@@ -118,18 +118,30 @@ class PointSpreadFunction(DescribableMixin, ABC):
         `~tadpl.psfs.PointSpreadFunction` subclass to use.  When that is
         already known, a subclass `from_legacy` method can be called instead.
         """
-        from lsst.afw.detection import GaussianPsf
+        from lsst.afw.detection import GaussianPsf, Psf
+        from lsst.cell_coadds import StitchedPsf
         from lsst.meas.extensions.piff.piffPsf import PiffPsf
 
+        # The classes for a StitchedPsf and for an afw PSF that has no
+        # equivalent in this package are defined by lsst.images, which is
+        # built on this package and so cannot be imported at module scope.
         match legacy_psf:
             case PiffPsf():
                 from ._piff import PiffWrapper
 
                 return PiffWrapper.from_legacy(legacy_psf, bounds)
+            case StitchedPsf():
+                from lsst.images.cells import CellPointSpreadFunction
+
+                return CellPointSpreadFunction.from_legacy(legacy_psf, bounds)
             case GaussianPsf():
                 from ._gaussian import GaussianPointSpreadFunction
 
                 return GaussianPointSpreadFunction.from_legacy(legacy_psf, bounds)
+            case Psf():
+                from lsst.images.psfs import LegacyPointSpreadFunction
+
+                return LegacyPointSpreadFunction.from_legacy(legacy_psf, bounds)
             case _:
                 raise TypeError(f"{type(legacy_psf).__name__!r} is not a recognized legacy PSF type.")
 
