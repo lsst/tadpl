@@ -28,9 +28,11 @@ __all__ = (
     "PointerModel",
     "PrecompressedImage",
     "add_offset_wcs",
+    "parse_legacy_bunit",
     "read_offset_wcs",
     "read_yx0",
     "strip_butler_cards",
+    "strip_legacy_exposure_cards",
     "strip_wcs_cards",
     "suppress_fits_card_warnings",
 )
@@ -491,6 +493,34 @@ class FitsOpaqueMetadata(OpaqueArchiveMetadata):
             return None
         return astropy.io.fits.BinTableHDU(precompressed.data, header=precompressed.header.copy(), name=name)
 
+    def extract_legacy_primary_header(self, header: astropy.io.fits.Header) -> dict[str, Any]:
+        """Update the opaque metadata with the header of the primary HDU
+        of a legacy (`lsst.afw.image`) FITS file, stripping cards we know we
+        don't need and extracting any ``LSST IMAGES ...`` cards into a
+        dictionary we return.
+
+        Parameters
+        ----------
+        header
+            Primary HDU header of the legacy FITS file.
+        """
+        metadata: dict[str, Any] = {}
+        for n in itertools.count():
+            if (key := header.pop(f"LSST IMAGES KEY {n + 1}", ...)) is ...:
+                break
+            value = header.pop(f"LSST IMAGES VALUE {n + 1}")
+            metadata[key] = value
+        primary_header = header.copy(strip=True)
+        # No idea what these spare TAN-SIP headers are doing in the afw
+        # FITS files, but we'll strip them here:
+        primary_header.remove("A_ORDER", ignore_missing=True)
+        primary_header.remove("B_ORDER", ignore_missing=True)
+        primary_header.remove("DATE", ignore_missing=True)
+        strip_legacy_exposure_cards(primary_header)
+        strip_butler_cards(primary_header)
+        self.headers[ExtensionKey()] = primary_header
+        return metadata
+
     def add_cutdown_primary_header(self, header: astropy.io.fits.Header) -> None:
         """Add the primary header of a cut-down ``tadpl`` FITS file as
         opaque metadata.
@@ -523,6 +553,15 @@ class FitsOpaqueMetadata(OpaqueArchiveMetadata):
     def external_metadata(self) -> FitsExternalMetadata:
         # Docstring inherited.
         return FitsExternalMetadata(self.headers.get(ExtensionKey()))
+
+    def get_instrumental_unit(self) -> astropy.units.UnitBase | None:
+        """Extract the ``LSST ISR UNIT`` key from the primary header (if it
+        exists) and wrap it with Astropy.
+        """
+        if (primary_header := self.headers.get(ExtensionKey())) is not None:
+            if (instrumental_unit_str := primary_header.get("LSST ISR UNITS")) is not None:
+                return astropy.units.Unit(instrumental_unit_str)
+        return None
 
 
 def add_offset_wcs(header: astropy.io.fits.Header, *, x: int | float, y: int | float, key: str = "A") -> None:
@@ -653,6 +692,29 @@ def _strip_sip_poly(header: astropy.io.fits.Header, wcsname: str, which: str) ->
             header.remove(f"{which}_{i}_{j}{wcsname}", ignore_missing=True)
 
 
+def strip_legacy_exposure_cards(header: astropy.io.fits.Header) -> None:
+    """Strip header keywords added by lsst.afw.image.Exposure.
+
+    Parameters
+    ----------
+    header
+        FITS header to strip exposure cards from in place.
+    """
+    header.remove("AR_HDU", ignore_missing=True)
+    for name in (
+        "FILTER",
+        "DETECTOR",
+        "VALID_POLYGON",
+        "SKYWCS",
+        "PSF",
+        "SUMMARYSTATS",
+        "AP_CORR_MAP",
+        "PHOTOCALIB",
+    ):
+        header.remove(f"{name}_ID", ignore_missing=True)
+        header.remove(f"ARCHIVE_ID_{name}", ignore_missing=True)
+
+
 def strip_butler_cards(header: astropy.io.fits.Header) -> None:
     """Strip header keywords added by butler provenance that would be
     incorrect if propagated to a downstream file.
@@ -665,3 +727,40 @@ def strip_butler_cards(header: astropy.io.fits.Header) -> None:
     for key in list(header):
         if key.startswith("LSST BUTLER"):
             del header[key]
+
+
+def parse_legacy_bunit(
+    bunit: str, instrumental_unit: astropy.units.UnitBase | None = None
+) -> astropy.units.UnitBase:
+    """Handle a BUNIT value written by lsst.afw or LSST-supported instruments.
+
+    Parameters
+    ----------
+    bunit
+        BUNIT FITS header card value.
+    instrumental_unit
+        The correct instrumental unit for this instrument's post-ISR images.
+        Should only be passed if this *is* a post-ISR image.
+
+    Notes
+    -----
+    This works around two problems with the FITS BUNIT headers:
+
+    - At least according to Astropy, BUNIT='ADU' is not valid but 'adu' is.
+    - Some files are written with BUNIT='adu' when the LSSTCam ISR's output
+      units are 'electron'.
+    """
+    bunit = bunit.replace("ADU", "adu")
+    try:
+        unit = astropy.units.Unit(bunit, format="fits")
+    except ValueError:
+        # Accept non-FITS units by assuming Astropy can still figure
+        # them out if we don't specify the format.
+        unit = astropy.units.Unit(bunit)
+    # Fix incorrect BUNIT='adu' in LSST preliminary_visit_image, accounting
+    # for variance planes with squared units as well.
+    if unit == astropy.units.adu and instrumental_unit == astropy.units.electron:
+        unit = astropy.units.electron
+    if unit == astropy.units.adu**2 and instrumental_unit == astropy.units.electron:
+        unit = astropy.units.electron**2
+    return unit

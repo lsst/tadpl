@@ -33,6 +33,15 @@ from tadpl import (
 )
 from tadpl.tests import assert_values_equal, check_bounds_contains_broadcasting
 
+try:
+    import lsst.afw.geom  # noqa: F401
+
+    have_legacy = True
+except ImportError:
+    have_legacy = False
+
+skip_no_legacy = pytest.mark.skipif(not have_legacy, reason="lsst legacy packages could not be imported.")
+
 
 class _PolygonHolder(pydantic.BaseModel):
     polygon: Polygon
@@ -196,6 +205,15 @@ def test_polygon_model_field() -> None:
         _PolygonHolder.model_json_schema()["properties"]["polygon"]
         == RegionSerializationModel.model_json_schema()
     )
+
+
+@skip_no_legacy
+def test_polygon_legacy() -> None:
+    """Test conversion to/from lsst.afw.geom.Polygon."""
+    polygon = _make_polygon()
+    legacy_polygon = polygon.to_legacy()
+    assert legacy_polygon.calculateArea() == polygon.area
+    assert Polygon.from_legacy(legacy_polygon) == polygon
 
 
 def test_intersection() -> None:

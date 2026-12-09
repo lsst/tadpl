@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import dataclasses
+import os
 from typing import Any
 
 import astropy.units as u
@@ -34,18 +35,40 @@ from tadpl import (
 from tadpl._transforms import _ast as astshim
 from tadpl.describe import FieldRole, Report
 from tadpl.tests import (
+    DP2_VISIT_DETECTOR_DATA_ID,
     RoundtripJson,
     check_transform,
+    compare_sky_projection_to_legacy_wcs,
     make_random_sky_projection,
+    reset_afw_mask_planes,  # noqa: F401
 )
 
-DETECTOR_DATA_ID: dict[str, Any] = {"instrument": "LSSTCam", "visit": 2025052000177, "detector": 85}
-"""Identifiers of the detector whose pixel frame the tests use."""
+EXTERNAL_DATA_DIR = os.environ.get("TESTDATA_IMAGES_DIR", None)
+
+
+@pytest.fixture
+def legacy_detector_wcs(reset_afw_mask_planes: None) -> dict[str, Any]:  # noqa: F811
+    """Return WCS-related objects read from visit_image.fits.
+
+    Skips if TESTDATA_IMAGES_DIR is unset or lsst.afw.image is unavailable.
+    """
+    # reset_afw_mask_planes will have already skipped if afw is not available.
+    from lsst.afw.image import ExposureFitsReader
+
+    if EXTERNAL_DATA_DIR is None:
+        pytest.skip("TESTDATA_IMAGES_DIR is not in the environment.")
+    filename = os.path.join(EXTERNAL_DATA_DIR, "dp2", "legacy", "visit_image.fits")
+    reader = ExposureFitsReader(filename)
+    return {
+        "legacy_wcs": reader.readWcs(),
+        "wcs_bbox": Box.from_legacy(reader.readDetector().getBBox()),
+        "subimage_bbox": Box.from_legacy(reader.readBBox()),
+    }
 
 
 def test_identity() -> None:
     """Test an identity transform."""
-    frame = DetectorFrame(**DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
+    frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
     xy = frame.bbox.meshgrid().map(np.ravel)
     identity = Transform.identity(frame)
     check_transform(identity, xy, xy, frame, frame)
@@ -57,7 +80,7 @@ def test_identity() -> None:
 
 def test_transform_equality() -> None:
     """Test Transform.__eq__ across all of its comparison branches."""
-    pixel_frame = DetectorFrame(**DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
+    pixel_frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
     focal_plane = FocalPlaneFrame(instrument="LSSTCam", visit=1, unit=u.mm)
     # A distinct frame for the in-frame and out-frame branches.
     alt_frame = DetectorFrame(instrument="LSSTCam", visit=1, detector=12, bbox=Box.factory[:5, :4])
@@ -110,7 +133,7 @@ def test_transform_equality() -> None:
 
 def test_sky_projection_equality() -> None:
     """Test SkyProjection.__eq__ across all of its comparison branches."""
-    pixel_frame = DetectorFrame(**DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
+    pixel_frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
 
     # Check the two failure modes.
     with pytest.raises(ValueError, match="not a mapping from pixel coordinates"):
@@ -160,7 +183,7 @@ def test_sky_projection_equality() -> None:
 
 def test_affine_2x2() -> None:
     """Test an affine transform constructed from a 2x2 matrix."""
-    in_frame = DetectorFrame(**DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
+    in_frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
     out_frame = GeneralFrame(unit=u.pix)
     transform_matrix = np.array([[2.0, 0.25], [-0.75, 0.8]])
     in_xy = in_frame.bbox.meshgrid().map(np.ravel)
@@ -179,7 +202,7 @@ def test_affine_2x2() -> None:
 
 def test_affine_3x3() -> None:
     """Test an affine transform constructed from a 3x3 matrix."""
-    in_frame = DetectorFrame(**DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
+    in_frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
     out_frame = GeneralFrame(unit=u.pix)
     transform_matrix = np.array([[2.0, 0.25, -0.5], [-0.75, 0.8, 0.4], [0.0, 0.0, 1.0]])
     in_xy = in_frame.bbox.meshgrid().map(np.ravel)
@@ -193,6 +216,32 @@ def test_affine_3x3() -> None:
         out_frame,
         in_atol=1e-15 * u.pix,
         out_atol=1e-15 * u.pix,
+    )
+
+
+def test_fits_wcs_projection_to_legacy() -> None:
+    """Verify that a projection created by from_fits_wcs can be converted
+    to a legacy SkyWcs.
+
+    The AST pixel frame uses the domain PIXEL, while lsst.afw.geom.SkyWcs
+    requires PIXELS, so to_legacy has to rename it.
+    """
+    pytest.importorskip("lsst.afw.geom")
+    rng = np.random.default_rng(43)
+    bbox = Box.factory[75:275, 25:225]
+    pixel_frame = GeneralFrame(unit=u.pix)
+    sky_projection = make_random_sky_projection(rng, pixel_frame, bbox)
+    legacy_wcs = sky_projection.to_legacy()
+    compare_sky_projection_to_legacy_wcs(sky_projection, legacy_wcs, pixel_frame, bbox, is_fits=True)
+    # The conversion must not modify the projection in place: its own AST
+    # mapping keeps the PIXEL domain, and the conversion is repeatable.
+    frame_set = sky_projection.pixel_to_sky_transform._ast_mapping
+    assert isinstance(frame_set, astshim.FrameSet)
+    domains = {frame_set.getFrame(i, copy=False).domain for i in range(1, frame_set.nFrame + 1)}
+    assert "PIXEL" in domains
+    assert "PIXELS" not in domains
+    compare_sky_projection_to_legacy_wcs(
+        sky_projection, sky_projection.to_legacy(), pixel_frame, bbox, is_fits=True
     )
 
 
@@ -220,6 +269,71 @@ def test_as_fits_wcs_unrepresentable_returns_none_not_keyerror() -> None:
     sky_projection = SkyProjection(Transform(pixel_frame, ICRS, astshim.PolyMap(coeff_f, 2, "")))
     bbox = Box.factory[0:32, 0:32]
     assert sky_projection.as_fits_wcs(bbox, allow_approximation=False) is None
+
+
+def test_detector_wcs(legacy_detector_wcs: dict[str, Any]) -> None:
+    """Test the Transform/SkyProjection representation of a detector WCS."""
+    legacy_wcs = legacy_detector_wcs["legacy_wcs"]
+    wcs_bbox = legacy_detector_wcs["wcs_bbox"]
+    subimage_bbox = legacy_detector_wcs["subimage_bbox"]
+    detector_frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=wcs_bbox)
+    sky_projection = SkyProjection.from_legacy(legacy_wcs, detector_frame)
+    assert sky_projection.fits_approximation is not None
+    compare_sky_projection_to_legacy_wcs(sky_projection, legacy_wcs, detector_frame, subimage_bbox)
+    # When we convert from a legacy SkyWcs, the internal AST Mapping needs
+    # to really be an AST FrameSet in order to be able to convert back.
+    assert "Begin FrameSet" in sky_projection.show()
+    compare_sky_projection_to_legacy_wcs(
+        sky_projection, sky_projection.to_legacy(), detector_frame, subimage_bbox
+    )
+    assert "Begin FrameSet" in sky_projection.fits_approximation.show()
+    compare_sky_projection_to_legacy_wcs(
+        sky_projection.fits_approximation,
+        sky_projection.fits_approximation.to_legacy(),
+        detector_frame,
+        subimage_bbox,
+        is_fits=True,
+    )
+    with RoundtripJson(sky_projection, "SkyProjection") as roundtrip:
+        pass
+    compare_sky_projection_to_legacy_wcs(roundtrip.result, legacy_wcs, detector_frame, subimage_bbox)
+    # The AST FrameSet-ness needs to propagate through serialization.
+    assert "Begin FrameSet" in roundtrip.result.show()
+    compare_sky_projection_to_legacy_wcs(
+        sky_projection, roundtrip.result.to_legacy(), detector_frame, subimage_bbox
+    )
+    with RoundtripJson(sky_projection.fits_approximation, "SkyProjection") as roundtrip:
+        pass
+    compare_sky_projection_to_legacy_wcs(
+        roundtrip.result,
+        legacy_wcs.getFitsApproximation(),
+        detector_frame,
+        subimage_bbox,
+        is_fits=True,
+    )
+    assert "Begin FrameSet" in roundtrip.result.show()
+    compare_sky_projection_to_legacy_wcs(
+        sky_projection.fits_approximation,
+        roundtrip.result.to_legacy(),
+        detector_frame,
+        subimage_bbox,
+        is_fits=True,
+    )
+
+
+def test_detector_wcs_full_bbox(legacy_detector_wcs: dict[str, Any]) -> None:
+    """Test that a from_legacy sky projection matchesthe legacy WCS over the
+    whole detector bbox, not just a subregion away from the origin.
+
+    We use a smaller box in most other tests for performance reasons, but this
+    one is more senstive to the precision floor close to the origin in
+    particular.
+    """
+    legacy_wcs = legacy_detector_wcs["legacy_wcs"]
+    wcs_bbox = legacy_detector_wcs["wcs_bbox"]
+    detector_frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=wcs_bbox)
+    sky_projection = SkyProjection.from_legacy(legacy_wcs, detector_frame)
+    compare_sky_projection_to_legacy_wcs(sky_projection, legacy_wcs, detector_frame, wcs_bbox)
 
 
 @dataclasses.dataclass
@@ -700,7 +814,7 @@ def test_frame_describe_preserves_pydantic_repr() -> None:
 
 def test_transform_describe() -> None:
     """Transform._describe reports its frames and bounds."""
-    pixel_frame = DetectorFrame(**DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
+    pixel_frame = DetectorFrame(**DP2_VISIT_DETECTOR_DATA_ID, bbox=Box.factory[:5, :4])
     transform = Transform(pixel_frame, ICRS, astshim.UnitMap(2))
     report = transform.describe()
     assert isinstance(report, Report)
@@ -782,19 +896,3 @@ def test_sky_projection_describe_extent_is_measured_at_the_box() -> None:
 
     value = next(f.value for f in projection.describe(bbox=bbox).fields if f.label == "Image extent")
     assert value.endswith(f"@ {round(at_center) % 360} deg E of N")
-
-
-def test_fits_wcs_projection_stays_a_frame_set() -> None:
-    """Verify a projection created by from_fits_wcs holds an AST FrameSet,
-    and still does after serialization.
-
-    Converting a projection to the WCS type of another library needs the
-    frames at each end as well as the mapping between them.
-    """
-    rng = np.random.default_rng(43)
-    bbox = Box.factory[75:275, 25:225]
-    sky_projection = make_random_sky_projection(rng, GeneralFrame(unit=u.pix), bbox)
-    assert "Begin FrameSet" in sky_projection.show()
-    with RoundtripJson(sky_projection, "SkyProjection") as roundtrip:
-        pass
-    assert "Begin FrameSet" in roundtrip.result.show()

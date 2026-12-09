@@ -68,7 +68,7 @@ class GeneralizedImage(DescribableMixin, ABC):
     @property
     def yx0(self) -> YX[int]:
         """The coordinates of the first pixel in the array
-        (`~tadpl.YX` [`int`]).
+        (`~lsst.geom.YX` [`int`]).
         """
         return self.bbox.start
 

@@ -127,6 +127,57 @@ def _schema_index(mask: Mask, name: str) -> int:
     return next(n for n, plane in enumerate(mask.schema) if plane is not None and plane.name == name)
 
 
+AFW_VISIT_BITS = {
+    "BAD": 0,
+    "SAT": 1,
+    "INTRP": 2,
+    "CR": 3,
+    "EDGE": 4,
+    "DETECTED": 5,
+    "DETECTED_NEGATIVE": 6,
+    "SUSPECT": 7,
+    "NO_DATA": 8,
+}
+
+
+def _legacy_mask_hdu(
+    set_pixels: dict[str, tuple[int, int]], *, shape: tuple[int, int] = (6, 7)
+) -> astropy.io.fits.ImageHDU:
+    """Return a standalone afw-style MASK ImageHDU with MP_ cards."""
+    data = np.zeros(shape, dtype=np.int32)
+    for name, (y, x) in set_pixels.items():
+        data[y, x] |= 1 << AFW_VISIT_BITS[name]
+    hdu = astropy.io.fits.ImageHDU(data=data, name="MASK")
+    hdu.header["LTV1"] = -8
+    hdu.header["LTV2"] = -5
+    with images_fits.suppress_fits_card_warnings():
+        for name, bit in AFW_VISIT_BITS.items():
+            hdu.header[f"MP_{name}"] = bit
+    return hdu
+
+
+def _legacy_full_hdu_list(
+    set_pixels: dict[str, tuple[int, int]], *, shape: tuple[int, int] = (6, 7)
+) -> astropy.io.fits.HDUList:
+    """Return an afw-style full HDUList (PRIMARY+IMAGE+MASK+VARIANCE) with MP_
+    cards.
+    """
+    hdus: list[astropy.io.fits.hdu.base._BaseHDU] = [astropy.io.fits.PrimaryHDU()]
+    for name, data in [
+        ("IMAGE", np.zeros(shape, dtype=np.float32)),
+        ("MASK", None),
+        ("VARIANCE", np.ones(shape, dtype=np.float32)),
+    ]:
+        if name == "MASK":
+            hdus.append(_legacy_mask_hdu(set_pixels, shape=shape))
+        else:
+            hdu = astropy.io.fits.ImageHDU(data=data, name=name)
+            hdu.header["LTV1"] = -8
+            hdu.header["LTV2"] = -5
+            hdus.append(hdu)
+    return astropy.io.fits.HDUList(hdus)
+
+
 def test_offset_wcs_round_trip() -> None:
     """Verify add_offset_wcs and read_offset_wcs are inverses of each other."""
     header = astropy.io.fits.Header()
@@ -292,6 +343,78 @@ def test_primary_header_preserved(tmp_path: Path) -> None:
     assert "DATAMODL" not in primary
     assert "INDXADDR" not in primary
     assert "JSONADDR" not in primary
+
+
+def test_legacy_mp_ltv_path() -> None:
+    """Verify the legacy MP_/LTV branch reads a synthetic afw-style MASK HDU
+    correctly.
+    """
+    data = np.zeros((6, 7), dtype=np.int32)
+    data[1, 2] = 0b01  # BAD
+    data[3, 4] = 0b10  # SAT
+    hdu = astropy.io.fits.ImageHDU(data=data, name="MASK")
+    hdu.header["LTV1"] = -8
+    hdu.header["LTV2"] = -5
+    hdu.header["MP_BAD"] = 0
+    hdu.header["MP_SAT"] = 1
+    plane_map = {"BAD": MaskPlane("BAD", "bad"), "SAT": MaskPlane("SATURATED", "saturated")}
+    mask = Mask._read_legacy_hdu(hdu, FitsOpaqueMetadata(), plane_map=plane_map)
+    assert mask.bbox.y.start == 5
+    assert mask.bbox.x.start == 8
+    assert set(mask.schema.names) == {"BAD", "SATURATED"}
+    assert mask.get("BAD")[1, 2]
+    assert mask.get("SATURATED")[3, 4]
+    assert not mask.get("BAD")[3, 4]
+
+
+def test_read_legacy_strip_false_keeps_cards() -> None:
+    """Verify MaskPlane.read_legacy with strip=False reads planes but leaves
+    MP_ cards in the header.
+    """
+    header = astropy.io.fits.Header()
+    header["MP_BAD"] = 0
+    header["MP_SAT"] = 1
+    planes = MaskPlane.read_legacy(header, strip=False)
+    assert planes == {"BAD": 0, "SAT": 1}
+    assert "MP_BAD" in header
+    assert "MP_SAT" in header
+
+
+def test_read_legacy_default_strips_cards() -> None:
+    """Verify MaskPlane.read_legacy default strips MP_ cards from the
+    header.
+    """
+    header = astropy.io.fits.Header()
+    header["MP_BAD"] = 0
+    header["MP_SAT"] = 1
+    planes = MaskPlane.read_legacy(header)
+    assert planes == {"BAD": 0, "SAT": 1}
+    assert "MP_BAD" not in header
+    assert "MP_SAT" not in header
+
+
+def test_read_legacy_hdu_reindexes_retained_cards() -> None:
+    """Verify _read_legacy_hdu with strip_legacy_planes=False rewrites MP_
+    cards to new bit positions.
+    """
+    hdu = _legacy_mask_hdu({"SUSPECT": (1, 2), "NO_DATA": (3, 4), "BAD": (0, 0)})
+    mask = Mask._read_legacy_hdu(hdu, FitsOpaqueMetadata(), strip_legacy_planes=False)
+    assert mask.get("SUSPECT")[1, 2]
+    assert mask.get("NO_DATA")[3, 4]
+    assert _schema_index(mask, "SUSPECT") == 6
+    assert _schema_index(mask, "NO_DATA") == 7
+    assert hdu.header["MP_SUSPECT"] == 6
+    assert hdu.header["MP_NO_DATA"] == 7
+    assert hdu.header["MP_BAD"] == 0
+    assert hdu.header["MP_DETECTED"] == 5
+    assert "MP_DETECTED_NEGATIVE" not in hdu.header
+
+
+def test_read_legacy_hdu_default_strips() -> None:
+    """Verify _read_legacy_hdu default behavior strips all MP_ cards."""
+    hdu = _legacy_mask_hdu({"BAD": (0, 0)})
+    Mask._read_legacy_hdu(hdu, FitsOpaqueMetadata())
+    assert not [k for k in hdu.header if k.startswith("MP_")]
 
 
 def test_normal_read_strips_mp_cards(tmp_path: Path) -> None:

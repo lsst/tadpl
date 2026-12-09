@@ -30,6 +30,11 @@ if TYPE_CHECKING:
     from ._geom import Bounds
     from ._transforms import Transform
 
+    try:
+        from lsst.afw.geom import Polygon as LegacyPolygon
+    except ImportError:
+        type LegacyPolygon = Any  # type: ignore[no-redef]
+
 
 class RegionDomainError(ValueError):
     """Exception raised when a region is transformed to non-finite
@@ -462,6 +467,30 @@ class Polygon(Region):
         result = super().transform(transform)
         assert isinstance(result, Polygon), "Transforming a polygon should not change its topology."
         return result
+
+    @staticmethod
+    def from_legacy(legacy: LegacyPolygon) -> Polygon:
+        """Convert from a legacy `lsst.afw.geom.Polygon` instance.
+
+        Parameters
+        ----------
+        legacy
+            Legacy `lsst.afw.geom.Polygon` to convert.
+        """
+        vertices = legacy.getVertices()
+        x_vertices = np.zeros(len(vertices), dtype=np.float64)
+        y_vertices = np.zeros(len(vertices), dtype=np.float64)
+        for n, point in enumerate(vertices):
+            x_vertices[n] = point.x
+            y_vertices[n] = point.y
+        return Polygon(x_vertices=x_vertices, y_vertices=y_vertices)
+
+    def to_legacy(self) -> LegacyPolygon:
+        """Convert to a legacy `lsst.afw.geom.Polygon` instance."""
+        from lsst.afw.geom import Polygon as LegacyPolygon
+        from lsst.geom import Point2D
+
+        return LegacyPolygon([Point2D(x, y) for x, y in zip(self.x_vertices, self.y_vertices)])
 
 
 class RegionSerializationModel(pydantic.BaseModel):

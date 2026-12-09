@@ -62,6 +62,17 @@ if TYPE_CHECKING:
     from ._polygon import Polygon, Region
     from ._transforms import SkyProjection, Transform
 
+    try:
+        from lsst.geom import Extent2D as LegacyExtent2D
+        from lsst.geom import Extent2I as LegacyExtent2I
+        from lsst.geom import Point2D as LegacyPoint2D
+        from lsst.geom import Point2I as LegacyPoint2I
+    except ImportError:
+        type LegacyExtent2I = Any  # type: ignore[no-redef]
+        type LegacyPoint2I = Any  # type: ignore[no-redef]
+        type LegacyExtent2D = Any  # type: ignore[no-redef]
+        type LegacyPoint2D = Any  # type: ignore[no-redef]
+
 # This pre-python-3.12 declaration is needed by Sphinx (probably the
 # autodoc-typehints plugin.
 T = TypeVar("T")
@@ -132,6 +143,30 @@ class YX[T](NamedTuple):
             Callable applied to each of the two objects in turn.
         """
         return YX(y=func(self.y), x=func(self.x))
+
+    def to_legacy_int_extent(self) -> LegacyExtent2I:
+        """Convert to a legacy `lsst.geom.Extent2I` object."""
+        from lsst.geom import Extent2I as LegacyExtent2I
+
+        return LegacyExtent2I(self.x, self.y)
+
+    def to_legacy_int_point(self) -> LegacyPoint2I:
+        """Convert to a legacy `lsst.geom.Point2I` object."""
+        from lsst.geom import Point2I as LegacyPoint2I
+
+        return LegacyPoint2I(self.x, self.y)
+
+    def to_legacy_float_extent(self) -> LegacyExtent2D:
+        """Convert to a legacy `lsst.geom.Extent2D` object."""
+        from lsst.geom import Extent2D as LegacyExtent2D
+
+        return LegacyExtent2D(self.x, self.y)
+
+    def to_legacy_float_point(self) -> LegacyPoint2D:
+        """Convert to a legacy `lsst.geom.Point2D` object."""
+        from lsst.geom import Point2D as LegacyPoint2D
+
+        return LegacyPoint2D(self.x, self.y)
 
     @classmethod
     def __get_pydantic_core_schema__(
@@ -217,6 +252,30 @@ class XY[T](NamedTuple):
             Callable applied to each of the two objects in turn.
         """
         return XY(x=func(self.x), y=func(self.y))
+
+    def to_legacy_int_extent(self) -> LegacyExtent2I:
+        """Convert to a legacy `lsst.geom.Extent2I` object."""
+        from lsst.geom import Extent2I as LegacyExtent2I
+
+        return LegacyExtent2I(self.x, self.y)
+
+    def to_legacy_int_point(self) -> LegacyPoint2I:
+        """Convert to a legacy `lsst.geom.Point2I` object."""
+        from lsst.geom import Point2I as LegacyPoint2I
+
+        return LegacyPoint2I(self.x, self.y)
+
+    def to_legacy_float_extent(self) -> LegacyExtent2D:
+        """Convert to a legacy `lsst.geom.Extent2D` object."""
+        from lsst.geom import Extent2D as LegacyExtent2D
+
+        return LegacyExtent2D(self.x, self.y)
+
+    def to_legacy_float_point(self) -> LegacyPoint2D:
+        """Convert to a legacy `lsst.geom.Point2D` object."""
+        from lsst.geom import Point2D as LegacyPoint2D
+
+        return LegacyPoint2D(self.x, self.y)
 
     @classmethod
     def __get_pydantic_core_schema__(
@@ -572,6 +631,23 @@ class Interval:
                 "since the given interval does not contain this one."
             )
         return slice(self.start - other.start, self.stop - other.start)
+
+    @classmethod
+    def from_legacy(cls, legacy: Any) -> Interval:
+        """Convert from an `lsst.geom.IntervalI` instance.
+
+        Parameters
+        ----------
+        legacy
+            Legacy `lsst.geom.IntervalI` instance to convert.
+        """
+        return cls(legacy.begin, legacy.end)
+
+    def to_legacy(self) -> Any:
+        """Convert to an `lsst.geom.IntervalI` instance."""
+        from lsst.geom import IntervalI
+
+        return IntervalI(min=self.min, max=self.max)
 
     def __reduce__(self) -> tuple[type[Interval], tuple[int, int]]:
         return (
@@ -1189,6 +1265,23 @@ class Box:
 
     def __reduce__(self) -> tuple[type[Box], tuple[Interval, ...]]:
         return (Box, self._intervals)
+
+    @classmethod
+    def from_legacy(cls, legacy: Any) -> Box:
+        """Convert from an `lsst.geom.Box2I` instance.
+
+        Parameters
+        ----------
+        legacy
+            Legacy `lsst.geom.Box2I` to convert.
+        """
+        return cls(y=Interval.from_legacy(legacy.y), x=Interval.from_legacy(legacy.x))
+
+    def to_legacy(self) -> Any:
+        """Convert to an `lsst.geom.BoxI` instance."""
+        from lsst.geom import Box2I
+
+        return Box2I(x=self.x.to_legacy(), y=self.y.to_legacy())
 
     @classmethod
     def __get_pydantic_core_schema__(

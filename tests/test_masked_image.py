@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+import os
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -31,8 +33,9 @@ from tadpl import (
     MaskSchema,
     NotContainedError,
     SkyProjection,
+    get_legacy_visit_image_mask_planes,
 )
-from tadpl.fits import FitsCompressionOptions, FitsInputArchive
+from tadpl.fits import FitsCompressionOptions, FitsInputArchive, FitsOpaqueMetadata
 from tadpl.serialization import open_archive, read_archive
 from tadpl.tests import (
     RoundtripFits,
@@ -40,6 +43,8 @@ from tadpl.tests import (
     RoundtripNdf,
     TemporaryButler,
     assert_masked_images_equal,
+    compare_masked_image_to_legacy,
+    reset_afw_mask_planes,  # noqa: F401
 )
 
 try:
@@ -49,8 +54,41 @@ try:
 except ImportError:
     HAVE_H5PY = False
 
+try:
+    from lsst.afw.image import MaskedImageReader as LegacyMaskedImageReader
+
+except ImportError:
+    type LegacyMaskedImageReader = Any  # type: ignore[no-redef]
+
+EXTERNAL_DATA_DIR = os.environ.get("TESTDATA_IMAGES_DIR", None)
 
 skip_no_h5py = pytest.mark.skipif(not HAVE_H5PY, reason="h5py is not installed")
+
+
+@dataclasses.dataclass
+class _LegacyTestData:
+    masked_image: MaskedImage
+    reader: LegacyMaskedImageReader
+    plane_map: dict[str, MaskPlane]
+
+
+@pytest.fixture
+def legacy_test_data(reset_afw_mask_planes: None) -> _LegacyTestData:  # noqa: F811
+    """Return a Mask read directly from the legacy test dataset and a legacy
+    reader for that image.
+
+    Skips if TESTDATA_IMAGES_DIR is unset or lsst.afw.image is unavailable.
+    """
+    # reset_afw_mask_planes will have already skipped if afw is not available.
+    from lsst.afw.image import MaskedImageFitsReader
+
+    if EXTERNAL_DATA_DIR is None:
+        pytest.skip("TESTDATA_IMAGES_DIR is not in the environment.")
+    filename = os.path.join(EXTERNAL_DATA_DIR, "dp2", "legacy", "visit_image.fits")
+    plane_map = get_legacy_visit_image_mask_planes()
+    masked_image = MaskedImage.read_legacy(filename, plane_map=plane_map)
+    reader = MaskedImageFitsReader(filename)
+    return _LegacyTestData(masked_image=masked_image, reader=reader, plane_map=plane_map)
 
 
 def _make_wcs() -> astropy.wcs.WCS:
@@ -224,6 +262,21 @@ def test_fits_roundtrip() -> None:
     assert_masked_images_equal(subimage, roundtrip.result[subbox], expect_view=False)
 
 
+def test_fits_roundtrip_legacy_read(reset_afw_mask_planes: None) -> None:  # noqa: F811
+    """Verify a round-tripped MaskedImageV2 can be read back as a legacy afw
+    MaskedImage.
+    """
+    try:
+        import lsst.afw.image
+    except ImportError:
+        pytest.skip("afw could not be imported")
+    mi = make_masked_image()
+    with RoundtripFits(mi, "MaskedImageV2") as roundtrip:
+        legacy_masked_image = roundtrip.get(storageClass="MaskedImage")
+        assert isinstance(legacy_masked_image, lsst.afw.image.MaskedImage)
+        compare_masked_image_to_legacy(mi, legacy_masked_image, expect_view=False)
+
+
 def test_fits_roundtrip_lossy(tmp_path: Path) -> None:
     """Verify MaskedImage round-trips correctly through FITS with lossy
     compression.
@@ -267,6 +320,31 @@ def test_fits_uncompressed_read_is_native_byte_order(tmp_path: Path) -> None:
         assert result.mask.array.dtype.isnative
         assert result.variance.array.dtype.isnative
     assert_masked_images_equal(full, mi, expect_view=False)
+
+
+def test_legacy_uncompressed_read_is_native_byte_order(
+    tmp_path: Path,
+    reset_afw_mask_planes: None,  # noqa: F811
+) -> None:
+    """Verify that reading an uncompressed legacy FITS file yields arrays
+    in native byte order that can be converted back to afw.
+    """
+    mi = MaskedImage(
+        Image(np.arange(20, dtype=np.float32).reshape(4, 5)),
+        mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is bad.")]),
+    )
+    path = tmp_path / "legacy_uncompressed.fits"
+    mi.to_legacy().writeFits(str(path))
+    with astropy.io.fits.open(path) as hdu_list:
+        assert not hdu_list[1].data.dtype.isnative
+    masked_result = MaskedImage.read_legacy(path)
+    image_result = Image.read_legacy(path)
+    for image in (masked_result.image, masked_result.variance, image_result):
+        assert image.array.dtype.isnative
+    np.testing.assert_array_equal(masked_result.image.array, mi.image.array)
+    np.testing.assert_array_equal(image_result.array, mi.image.array)
+    masked_result.to_legacy()
+    image_result.to_legacy()
 
 
 @skip_no_h5py
@@ -347,6 +425,52 @@ def test_fits_json_consistency() -> None:
         assert_masked_images_equal(mi, fits_rt.result, expect_view=False)
         assert_masked_images_equal(mi, json_rt.result, expect_view=False)
         assert_masked_images_equal(fits_rt.result, json_rt.result, expect_view=False)
+
+
+def test_legacy(legacy_test_data: _LegacyTestData) -> None:
+    """Test MaskedImage.read_legacy, MaskedImage.to_legacy, and
+    MaskedImage.from_legacy.
+    """
+    legacy_masked_image = legacy_test_data.reader.read()
+    compare_masked_image_to_legacy(
+        legacy_test_data.masked_image,
+        legacy_masked_image,
+        plane_map=legacy_test_data.plane_map,
+        expect_view=False,
+    )
+    compare_masked_image_to_legacy(
+        legacy_test_data.masked_image,
+        legacy_test_data.masked_image.to_legacy(plane_map=legacy_test_data.plane_map),
+        plane_map=legacy_test_data.plane_map,
+        expect_view=True,
+    )
+    compare_masked_image_to_legacy(
+        MaskedImage.from_legacy(legacy_masked_image, plane_map=legacy_test_data.plane_map),
+        legacy_masked_image,
+        expect_view=True,
+        plane_map=legacy_test_data.plane_map,
+    )
+
+
+def test_repeated_legacy_metadata_keys(reset_afw_mask_planes: None) -> None:  # noqa: F811
+    """Test that a key present on more than one FITS card keeps all of its
+    values in the legacy metadata.
+    """
+    from lsst.daf.base import PropertyList
+
+    opaque_metadata = FitsOpaqueMetadata()
+    header = astropy.io.fits.Header()
+    # SubtractBackgroundTask writes one BGMEAN card per background fit.
+    header.append(("BGMEAN", 1.5), end=True)
+    header.append(("BGMEAN", 2.5), end=True)
+    header.append(("PLATFORM", "lsstcam"), end=True)
+    opaque_metadata.extract_legacy_primary_header(header)
+    masked_image = make_masked_image()
+    masked_image._opaque_metadata = opaque_metadata
+    legacy_metadata = PropertyList()
+    masked_image._fill_legacy_metadata(legacy_metadata)
+    assert legacy_metadata.getArray("BGMEAN") == [1.5, 2.5]
+    assert legacy_metadata["PLATFORM"] == "lsstcam"
 
 
 def test_sky_circle_bbox() -> None:
