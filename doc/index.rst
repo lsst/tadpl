@@ -12,7 +12,7 @@ Image building blocks and tree-based serialization for astronomical data.
 The in-memory types include `images <Image>`, `masks <Mask>`, `masked images <MaskedImage>` and `color images <ColorImage>`, the `boxes <Box>` and other `bounds <Bounds>` that locate them in a larger pixel grid, `sky projections <SkyProjection>` and other `coordinate transforms <Transform>`, :ref:`point-spread function models <reference-psf-models>`, and :ref:`fields <reference-fields>` such as background models.
 
 The library is heavily inspired by the `lsst.afw` package that has been used in previous Rubin Data Previews (and is still used almost exclusively in the Rubin pipelines), but it has been written from scratch with a focus on more intuitive interfaces, better interoperability with the rest of the Python ecosystem (especially `Astropy <https://www.astropy.org/>`__), and generally applying the lessons learned from more than a decade of working with the original `lsst.afw` image types.
-It does not depend on `lsst.afw`, and every package it does depend on is available from PyPI, so it can be installed on its own:
+It can be used without `lsst.afw`, and every package it requires is available from PyPI, so it can be installed on its own:
 
 .. code:: sh
 
@@ -31,9 +31,9 @@ Relationship to lsst.images
 The image data products of the Vera C. Rubin Observatory (visit images, difference images, coadds) are defined by the `lsst.images <https://images.lsst.io>`__ package, which builds them from the types defined here and stores them with the same serialization framework.
 A file written by ``lsst.images`` can be read with `serialization.read_archive` whenever ``lsst.images`` is installed.
 
-``lsst.images`` is also the home of everything that converts to and from `lsst.afw` types.
-Importing it adds methods such as ``to_legacy`` and ``from_legacy`` to the classes defined here.
-Those methods are documented with ``lsst.images`` and do not exist until that package has been imported.
+The classes defined here have methods such as ``to_legacy`` and ``from_legacy`` that convert to and from `lsst.afw` types.
+Those methods import `lsst.afw` when they are called, so they can only be used where the LSST Science Pipelines are installed.
+The `guide for afw users <https://images.lsst.io/user-guide/for-afw-users.html>`__ in the ``lsst.images`` documentation describes how the types of the two libraries correspond.
 
 Stability
 ---------
