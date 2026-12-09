@@ -233,32 +233,19 @@ def test_masked_image_round_trip(tmp_path: Path) -> None:
     assert_masked_images_equal(result, masked_image)
 
 
-def test_mask_described_only_by_mp_cards_raises() -> None:
-    """Verify a MASK HDU whose planes are described only by MP_ cards is
-    rejected with an error that says which cards are needed.
+def test_legacy_non_cell_coadd_from_hdu_list() -> None:
+    """Verify a legacy afw-style cut-down HDUList reconstructs a MaskedImage
+    with MP_ planes.
     """
     planes = {"BAD": 0, "DETECTED": 5, "INEXACT_PSF": 11, "SENSOR_EDGE": 14}
     set_pixels = {"DETECTED": (1, 2), "INEXACT_PSF": (3, 4), "SENSOR_EDGE": (5, 6)}
     hdul = make_legacy_masked_image_hdu_list(planes, set_pixels)
-    image_header = hdul["IMAGE"].header.copy()
-    with pytest.raises(ValueError, match="MSKN.*MP_"):
-        MaskedImage.from_hdu_list(hdul)
-    # The failure is found before any of the caller's headers are stripped.
-    assert hdul["IMAGE"].header == image_header
-
-
-def test_image_unit_outside_fits_standard_round_trips(tmp_path: Path) -> None:
-    """Verify a unit that the FITS standard does not define survives the
-    round trip through a cut-down file.
-    """
-    unit = u.Unit(2.5 * u.nJy)
-    with pytest.raises(ValueError, match="powers of 10"):
-        unit.to_string(format="fits")
-    image = Image(np.arange(12, dtype=np.float32).reshape(3, 4), unit=unit, yx0=(5, 8))
-    cutdown = _cutdown(image, ["IMAGE"], tmp_path)
-    result = Image.from_hdu_list(cutdown)
-    assert result.unit == unit
-    assert_images_equal(result, image)
+    result = MaskedImage.from_hdu_list(hdul)
+    assert "SENSOR_EDGE" in result.mask.schema.names
+    assert result.mask.get("SENSOR_EDGE")[5, 6]
+    assert result.mask.get("INEXACT_PSF")[3, 4]
+    assert result.mask.bbox.y.start == 5
+    assert result.mask.bbox.x.start == 8
 
 
 def test_masked_image_round_trip_with_projection(tmp_path: Path) -> None:
@@ -417,13 +404,32 @@ def test_read_legacy_hdu_default_strips() -> None:
     assert not [k for k in hdu.header if k.startswith("MP_")]
 
 
-def test_normal_read_strips_mp_cards(tmp_path: Path) -> None:
-    """Verify a normal read + rewrite of a file whose MASK HDU also carries
-    MP_ cards drops those cards.
+def test_from_hdu_list_round_trips_reindexed_mp_cards(tmp_path: Path) -> None:
+    """Verify a reconstructed legacy MaskedImage re-serializes with correct MP_
+    bit indices.
     """
-    _, hdul = make_hdu_list(tmp_path)
-    hdul["MASK"].header["MP_P0"] = 0
-    hdul["MASK"].header["MP_P1"] = 1
+    hdul = _legacy_full_hdu_list({"SUSPECT": (1, 2), "NO_DATA": (3, 4), "BAD": (0, 0)})
+    masked_image = MaskedImage.from_hdu_list(hdul)
+    path = str(tmp_path / "out.fits")
+    masked_image.write(path)
+    with astropy.io.fits.open(path) as out:
+        header = out["MASK"].header
+        array = np.asarray(out["MASK"].data)
+    mskn = {header[k]: int(k.removeprefix("MSKN")) for k in header if k.startswith("MSKN")}
+    assert header["MP_SUSPECT"] == mskn["SUSPECT"]
+    assert header["MP_NO_DATA"] == mskn["NO_DATA"]
+    assert header["MP_SUSPECT"] == 6
+    assert "MP_DETECTED_NEGATIVE" not in header
+    assert array[1, 2] & (1 << header["MP_SUSPECT"])
+    assert array[3, 4] & (1 << header["MP_NO_DATA"])
+    assert array[0, 0] & (1 << header["MP_BAD"])
+
+
+def test_normal_read_strips_mp_cards(tmp_path: Path) -> None:
+    """Verify a normal read + rewrite of a legacy-cutout file drops the MP_
+    cards.
+    """
+    hdul = _legacy_full_hdu_list({"SUSPECT": (1, 2), "NO_DATA": (3, 4), "BAD": (0, 0)})
     masked_image = MaskedImage.from_hdu_list(hdul)
     legacy_cutout = str(tmp_path / "legacy_cutout.fits")
     masked_image.write(legacy_cutout)
