@@ -5,4 +5,4 @@ User Guides
    :maxdepth: 1
 
    image-slicing-and-boxes.rst
-   for-afw-users.rst
+   mask-planes-in-fits.rst

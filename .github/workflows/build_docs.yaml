@@ -9,6 +9,10 @@ on:
 jobs:
   build_sphinx_docs:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets the upload step authenticate to Docverse.
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,20 +44,20 @@ jobs:
         working-directory: ./doc
         run: package-docs build -W -n
 
-      # Only attempt documentation uploads for tagged releases and pull
-      # requests from ticket branches in the same repository.  This avoids
-      # version clutter in the docs and failures when a PR doesn't have access
-      # to secrets.
-      - name: Upload to LSST the Docs
-        uses: lsst-sqre/ltd-upload@v1
+      # Upload for pushes to main and for pull requests from ticket and user
+      # branches of this repository.  This avoids version clutter in the docs,
+      # and a pull request from a fork is not given the ID token that the
+      # upload authenticates with.
+      - name: Upload to Docverse
+        uses: lsst-sqre/docverse-upload@v2
         with:
-          project: "images"
-          dir: "doc/_build/html"
-          username: ${{ secrets.LTD_USERNAME }}
-          password: ${{ secrets.LTD_PASSWORD }}
+          org: rubin
+          project: tadpl
+          dir: doc/_build/html
         if: >
           (github.event_name == 'push' && github.ref_name == 'main')
           || (github.event_name == 'workflow_dispatch')
           || (github.event_name == 'pull_request'
+              && github.event.pull_request.head.repo.full_name == github.repository
               && (startsWith(github.head_ref, 'tickets/')
                   || startsWith(github.head_ref, 'u/')))

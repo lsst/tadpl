@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,8 +17,8 @@ import numpy as np
 import pytest
 from astropy.coordinates import SkyCoord
 
-from lsst.images import Box, Mask, MaskPlane, MaskSchema
-from lsst.images.tests import annotate_errors, assert_masks_equal, assert_values_equal
+from tadpl import Box, Mask, MaskPlane, MaskSchema
+from tadpl.tests import annotate_errors, assert_masks_equal, assert_values_equal
 
 
 def test_assert_values_equal_passes():

@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -19,9 +19,9 @@ from typing import Any, ClassVar
 import pydantic
 import pytest
 
-from lsst.images import ImageSerializationModel
-from lsst.images.json._output_archive import JsonOutputArchive
-from lsst.images.serialization import (
+from tadpl import ImageSerializationModel
+from tadpl.json._output_archive import JsonOutputArchive
+from tadpl.serialization import (
     ArchiveReadError,
     ArchiveTree,
     DevelopmentSchemaWarning,
@@ -29,12 +29,12 @@ from lsst.images.serialization import (
     is_development_version,
     warn_for_development_schemas,
 )
-from lsst.images.serialization._common import (
+from tadpl.serialization._common import (
     _ARCHIVE_READ_CONTEXT,
     _check_compat,
     _check_format_version,
 )
-from lsst.images.tests import (
+from tadpl.tests import (
     check_archive_tree_class_invariants,
     current_fixture_path,
     iter_concrete_archive_tree_subclasses,
@@ -178,7 +178,7 @@ def test_constructed_versions_match_classvars() -> None:
         dumped = instance.model_dump()
         assert dumped["schema_version"] == "3.2.0"
         assert dumped["min_read_version"] == 2
-        assert dumped["schema_url"] == "https://images.lsst.io/schemas/dummy_bumped-3.2.0"
+        assert dumped["schema_url"] == "https://tadpl.lsst.io/schemas/dummy_bumped-3.2.0"
 
 
 def test_model_construct_keeps_explicit_versions() -> None:
@@ -191,14 +191,14 @@ def test_model_construct_keeps_explicit_versions() -> None:
 def test_schema_url_is_computed() -> None:
     """Verify schema_url is computed from SCHEMA_NAME and SCHEMA_VERSION."""
     instance = _DummyArchiveTree()
-    assert instance.schema_url == "https://images.lsst.io/schemas/dummy-1.0.0"
+    assert instance.schema_url == "https://tadpl.lsst.io/schemas/dummy-1.0.0"
 
 
 def test_schema_url_appears_in_dump() -> None:
     """Verify schema_url, schema_version, and min_read_version are in dumps."""
     instance = _DummyArchiveTree()
     dumped = instance.model_dump()
-    assert dumped["schema_url"] == "https://images.lsst.io/schemas/dummy-1.0.0"
+    assert dumped["schema_url"] == "https://tadpl.lsst.io/schemas/dummy-1.0.0"
     assert dumped["schema_version"] == "1.0.0"
     assert dumped["min_read_version"] == 1
 
@@ -209,7 +209,7 @@ def test_schema_url_ignored_in_input() -> None:
     instance = _DummyArchiveTree.model_validate(
         {"schema_url": "https://example.com/wrong", "schema_version": "1.0.0", "min_read_version": 1}
     )
-    assert instance.schema_url == "https://images.lsst.io/schemas/dummy-1.0.0"
+    assert instance.schema_url == "https://tadpl.lsst.io/schemas/dummy-1.0.0"
 
 
 def test_normalises_to_in_code_values() -> None:

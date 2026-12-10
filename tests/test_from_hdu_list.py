@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -22,10 +22,10 @@ import astropy.units as u
 import numpy as np
 import pytest
 
-from lsst.images import Box, GeneralFrame, Image, Mask, MaskedImage, MaskPlane, MaskSchema
-from lsst.images import fits as images_fits
-from lsst.images.fits import ExtensionKey, FitsOpaqueMetadata
-from lsst.images.tests import (
+from tadpl import Box, GeneralFrame, Image, Mask, MaskedImage, MaskPlane, MaskSchema
+from tadpl import fits as images_fits
+from tadpl.fits import ExtensionKey, FitsOpaqueMetadata
+from tadpl.tests import (
     assert_images_equal,
     assert_masked_images_equal,
     make_random_sky_projection,

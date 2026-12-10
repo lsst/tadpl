@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -20,10 +20,10 @@ import numpy as np
 import pydantic
 import pytest
 
-from lsst.images import Box, Image, ImageSerializationModel, Mask, MaskedImage
-from lsst.images._transforms import FrameSet
-from lsst.images.fits import ExtensionKey, FitsOpaqueMetadata
-from lsst.images.serialization import (
+from tadpl import Box, Image, ImageSerializationModel, Mask, MaskedImage
+from tadpl._transforms import FrameSet
+from tadpl.fits import ExtensionKey, FitsOpaqueMetadata
+from tadpl.serialization import (
     ArchiveReadError,
     ArrayReferenceModel,
     InlineArrayModel,
@@ -34,7 +34,7 @@ from lsst.images.serialization import (
 try:
     import h5py
 
-    from lsst.images.ndf import (
+    from tadpl.ndf import (
         NdfInputArchive,
         NdfOutputArchive,
         NdfPointerModel,
@@ -66,7 +66,7 @@ def test_open_round_trips_image_tree(tmp_path: Path) -> None:
 
 @skip_no_h5py
 def test_get_tree_raises_when_main_json_missing(tmp_path: Path) -> None:
-    """Verify get_tree raises ArchiveReadError when /MORE/LSST/JSON is
+    """Verify get_tree raises ArchiveReadError when /MORE/TADPL/JSON is
     absent.
     """
     path = tmp_path / "test.sdf"
@@ -210,8 +210,8 @@ def test_get_frame_set_returns_cached_value(tmp_path: Path) -> None:
     path = tmp_path / "test.sdf"
     write(Image(np.zeros((2, 2), dtype=np.float32)), path)
     with NdfInputArchive.open(path) as archive:
-        archive._frame_set_cache["/MORE/LSST/PIXEL_TO_SKY"] = sentinel
-        pointer = NdfPointerModel(path="/MORE/LSST/PIXEL_TO_SKY")
+        archive._frame_set_cache["/MORE/TADPL/PIXEL_TO_SKY"] = sentinel
+        pointer = NdfPointerModel(path="/MORE/TADPL/PIXEL_TO_SKY")
         assert archive.get_frame_set(pointer) is sentinel
 
 
@@ -223,7 +223,7 @@ def test_get_frame_set_raises_if_not_cached(tmp_path: Path) -> None:
     path = tmp_path / "test.sdf"
     write(Image(np.zeros((2, 2), dtype=np.float32)), path)
     with NdfInputArchive.open(path) as archive:
-        pointer = NdfPointerModel(path="/MORE/LSST/UNKNOWN")
+        pointer = NdfPointerModel(path="/MORE/TADPL/UNKNOWN")
         with pytest.raises(AssertionError):
             archive.get_frame_set(pointer)
 

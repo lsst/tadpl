@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -20,7 +20,7 @@ import pytest
 try:
     import h5py
 
-    from lsst.images.ndf import _hds
+    from tadpl.ndf import _hds
 
     HAVE_H5PY = True
 except ImportError:

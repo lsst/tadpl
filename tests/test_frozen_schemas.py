@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -19,7 +19,7 @@ from typing import Any, ClassVar
 import pydantic
 import pytest
 
-from lsst.images.serialization import (
+from tadpl.serialization import (
     ArchiveTree,
     FrozenSchemaError,
     InputArchive,
@@ -31,13 +31,13 @@ from lsst.images.serialization import (
     is_development_version,
     write_frozen_schemas,
 )
-from lsst.images.serialization._frozen_schemas import _summary_description
+from tadpl.serialization._frozen_schemas import _summary_description
 
 REPO_SCHEMA_DIR = Path(__file__).parent.parent / "schemas"
 
 
 class _ForeignArchiveTree(ArchiveTree):
-    """Concrete ArchiveTree defined outside lsst.images; registers itself on
+    """Concrete ArchiveTree defined outside tadpl; registers itself on
     class creation, like the test doubles in other test modules.
     """
 
@@ -98,11 +98,11 @@ def test_available_schema_classes() -> None:
     names = [cls.SCHEMA_NAME for cls in classes]
     assert names == sorted(names)
     assert "image" in names
-    assert "cell_coadd" in names  # lazily-loaded built-in provider
+    assert "gaussian_psf" in names  # lazily-loaded built-in provider
 
 
 def test_available_schema_classes_excludes_foreign_modules() -> None:
-    """Verify classes registered from outside lsst.images (e.g. test
+    """Verify classes registered from outside tadpl (e.g. test
     doubles) are not treated as package-owned schemas.
     """
     names = [cls.SCHEMA_NAME for cls in available_schema_classes()]
@@ -119,9 +119,19 @@ def test_available_schema_classes_package_filter() -> None:
     assert "image" not in names
 
 
-def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify schemas provided only through the ``lsst.images.schemas``
-    entry point group are discovered without prior registration.
+@pytest.mark.parametrize(
+    ("group", "schema_name"),
+    [
+        ("tadpl.schemas", "frozen_schemas_test_entry_point"),
+        ("lsst.images.schemas", "frozen_schemas_test_old_entry_point"),
+    ],
+)
+def test_available_schema_classes_discovers_entry_points(
+    group: str, schema_name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify schemas provided only through an entry point, in the
+    ``tadpl.schemas`` group or the ``lsst.images.schemas`` group that
+    came before it, are discovered without prior registration.
     """
     state: dict[str, type[ArchiveTree]] = {}
 
@@ -129,7 +139,7 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
         if "cls" not in state:
 
             class _EntryPointArchiveTree(ArchiveTree):
-                SCHEMA_NAME: ClassVar[str] = "frozen_schemas_test_entry_point"
+                SCHEMA_NAME: ClassVar[str] = schema_name
                 SCHEMA_VERSION: ClassVar[str] = "1.0.0"
                 MIN_READ_VERSION: ClassVar[int] = 1
                 PUBLIC_TYPE: ClassVar[type] = object
@@ -143,7 +153,7 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
         return state["cls"]
 
     class _FakeEntryPoint:
-        name = "frozen_schemas_test_entry_point"
+        name = schema_name
         value = "fake.module:FakeClass"
 
         def load(self) -> type[ArchiveTree]:
@@ -152,7 +162,7 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
     real_entry_points = importlib.metadata.entry_points
 
     def _fake_entry_points(**kwargs: Any) -> Any:
-        if kwargs.get("group") == "lsst.images.schemas":
+        if kwargs.get("group") == group:
             eps = [_FakeEntryPoint()]
             if (name := kwargs.get("name")) is not None:
                 eps = [ep for ep in eps if ep.name == name]
@@ -161,7 +171,36 @@ def test_available_schema_classes_discovers_entry_points(monkeypatch: pytest.Mon
 
     monkeypatch.setattr(importlib.metadata, "entry_points", _fake_entry_points)
     classes = available_schema_classes(package=_ForeignArchiveTree.__module__)
-    assert "frozen_schemas_test_entry_point" in [cls.SCHEMA_NAME for cls in classes]
+    assert schema_name in [cls.SCHEMA_NAME for cls in classes]
+
+
+def test_available_schema_classes_ignores_providers_for_another_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify an ``lsst.images.schemas`` entry point whose class does not
+    derive from this package's `ArchiveTree` is left out, not reported as
+    a schema that cannot be loaded.
+    """
+
+    class _FakeEntryPoint:
+        name = "frozen_schemas_test_not_a_tree"
+        value = "fake.module:FakeClass"
+
+        def load(self) -> type:
+            return object
+
+    real_entry_points = importlib.metadata.entry_points
+
+    def _fake_entry_points(**kwargs: Any) -> Any:
+        if kwargs.get("group") == "lsst.images.schemas":
+            return [ep for ep in [_FakeEntryPoint()] if kwargs.get("name") in (None, ep.name)]
+        return real_entry_points(**kwargs)
+
+    monkeypatch.setattr(importlib.metadata, "entry_points", _fake_entry_points)
+    classes = available_schema_classes(package=_ForeignArchiveTree.__module__)
+    names = [cls.SCHEMA_NAME for cls in classes]
+    assert "frozen_schemas_test_foreign" in names
+    assert "frozen_schemas_test_not_a_tree" not in names
 
 
 def test_write_skips_development_schemas(tmp_path: Path) -> None:
@@ -199,12 +238,12 @@ def test_dump_schema_has_id_and_title() -> None:
 
 def test_dumped_schema_ids_match_declaring_class() -> None:
     """Verify every dumped schema's $id and title come from the declaring
-    class, not an inherited concrete schema (e.g. visit_image, which
-    subclasses masked_image).
+    class, not an inherited concrete schema (e.g. a schema that subclasses
+    masked_image).
     """
     for cls in available_schema_classes():
         schema = dump_schema(cls)
-        expected = f"https://images.lsst.io/schemas/{cls.SCHEMA_NAME}-{cls.SCHEMA_VERSION}"
+        expected = f"{cls.SCHEMA_URL_BASE}/{cls.SCHEMA_NAME}-{cls.SCHEMA_VERSION}"
         assert schema["$id"] == expected, cls.SCHEMA_NAME
         assert schema["title"] == cls.SCHEMA_NAME
 
@@ -278,11 +317,11 @@ def test_committed_frozen_schemas_are_current() -> None:
     """Verify the git-committed frozen schema files match the models.
 
     A failure here means a serialization model changed; run
-    ``lsst-images-admin schemas write`` and commit the result.
+    ``tadpl-admin schemas write`` and commit the result.
     """
     problems = check_frozen_schemas(REPO_SCHEMA_DIR)
     assert not problems, (
-        "Frozen schema files are stale; run 'lsst-images-admin schemas write' "
+        "Frozen schema files are stale; run 'tadpl-admin schemas write' "
         "and commit the result: " + ", ".join(problems)
     )
 

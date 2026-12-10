@@ -1,8 +1,8 @@
 [project]
-title = "lsst-images"
+title = "tadpl"
 
 [project.python]
-package = "lsst-images"
+package = "tadpl"
 
 [build]
 clean = true
@@ -33,6 +33,7 @@ nitpick_ignore = [
 ]
 nitpick_ignore_regex = [
   ['py:.*', 'lsst\..*'],  # Ignore warnings from links to other lsst packages.
+  ['py:.*', 'tadpl\.(\w+\.)*_\w+.*'],  # Private modules have no pages to link to.
   ['py:.*', 'astshim\..*'],  # Ignore warnings from links to astshim.
   ['py:.*', 'cProfile.Profile'],  # Link does not resolve to py3 docs.
   ['py:class', 'a set-like.*'],  # collections.abc.Mapping inheritance.
@@ -58,7 +59,6 @@ numpy = "https://numpy.org/doc/stable/"
 python = "https://docs.python.org/3"
 pydantic = "https://docs.pydantic.dev/latest/"
 piff = "https://rmjarvis.github.io/Piff/_build/html"
-astro_metadata_translator = "https://astro-metadata-translator.lsst.io/"
 shapely = "https://shapely.readthedocs.io/en/stable/"
 h5py = "https://docs.h5py.org/en/stable/"
 pytest = "https://docs.pytest.org/en/stable"

@@ -1,7 +1,8 @@
-######
-images
-######
+#####
+tadpl
+#####
 
-``images`` is a package in the `LSST Science Pipelines <https://pipelines.lsst.io>`_.
+``tadpl`` (Tree-based Astronomical Data Persistence Library) provides Python types for astronomical images and a framework for storing them in FITS, JSON and other file formats.
+It is the foundation of `lsst.images <https://images.lsst.io>`_, which defines the image data products of the Vera C. Rubin Observatory.
 
-.. Add a brief (few sentence) description of what this package provides.
+Documentation is at https://tadpl.lsst.io.

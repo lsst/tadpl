@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -24,8 +24,8 @@ from typing import Any, ClassVar
 import pydantic
 import pytest
 
-from lsst.images.serialization import ArchiveTree, InputArchive
-from lsst.images.tests import (
+from tadpl.serialization import ArchiveTree, InputArchive
+from tadpl.tests import (
     canonical_fixture_text,
     format_coverage_report,
     schema_coverage,
@@ -243,7 +243,7 @@ def test_committed_tree_credits_a_sub_schema_from_a_container() -> None:
     assert borrowed, "no schema is credited by a container's fixture"
 
 
-@pytest.mark.parametrize("schema", ["cell_coadd", "visit_image"])
+@pytest.mark.parametrize("schema", ["masked_image", "color_image"])
 def test_committed_composites_report_their_sub_schema_positions(schema: str) -> None:
     """Verify a real composite reports positions it actually holds."""
     report = schema_coverage(FIXTURE_DIR)

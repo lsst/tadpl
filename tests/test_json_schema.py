@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -15,8 +15,7 @@ import warnings
 
 import pytest
 
-from lsst.images import VisitImageSerializationModel
-from lsst.images.cells import CellCoaddSerializationModel
+from tadpl import MaskedImageSerializationModel
 
 
 def _check_json_schema(model: type, mode: str) -> None:
@@ -35,16 +34,8 @@ def _check_json_schema(model: type, mode: str) -> None:
 
 
 @pytest.mark.parametrize("mode", ["validation", "serialization"])
-def test_visit_image(mode: str) -> None:
+def test_masked_image(mode: str) -> None:
     """Test that pydantic JSON Schema generation succeeds without warnings
-    for VisitImageSerializationModel.
+    for MaskedImageSerializationModel.
     """
-    _check_json_schema(VisitImageSerializationModel, mode)
-
-
-@pytest.mark.parametrize("mode", ["validation", "serialization"])
-def test_cell_coadd(mode: str) -> None:
-    """Test that pydantic JSON Schema generation succeeds without warnings
-    for CellCoaddSerializationModel.
-    """
-    _check_json_schema(CellCoaddSerializationModel, mode)
+    _check_json_schema(MaskedImageSerializationModel, mode)

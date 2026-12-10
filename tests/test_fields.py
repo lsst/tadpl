@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -19,9 +19,9 @@ import astropy.units as u
 import numpy as np
 import pytest
 
-from lsst.images import XY, YX, Box, Image
-from lsst.images.describe import DescribableMixin, Report
-from lsst.images.fields import (
+from tadpl import XY, YX, Box, Image
+from tadpl.describe import DescribableMixin, Report
+from tadpl.fields import (
     BaseField,
     ChebyshevField,
     ProductField,
@@ -30,7 +30,7 @@ from lsst.images.fields import (
     field_from_legacy,
     field_from_legacy_background,
 )
-from lsst.images.tests import (
+from tadpl.tests import (
     RoundtripFits,
     assert_images_equal,
     assert_values_equal,

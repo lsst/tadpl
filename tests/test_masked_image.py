@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -24,7 +24,7 @@ import numpy as np
 import pytest
 from astropy.coordinates import Angle, SkyCoord
 
-from lsst.images import (
+from tadpl import (
     Box,
     GeneralFrame,
     Image,
@@ -35,9 +35,9 @@ from lsst.images import (
     SkyProjection,
     get_legacy_visit_image_mask_planes,
 )
-from lsst.images.fits import FitsCompressionOptions, FitsInputArchive, FitsOpaqueMetadata
-from lsst.images.serialization import open_archive, read_archive
-from lsst.images.tests import (
+from tadpl.fits import FitsCompressionOptions, FitsInputArchive, FitsOpaqueMetadata
+from tadpl.serialization import open_archive, read_archive
+from tadpl.tests import (
     RoundtripFits,
     RoundtripJson,
     RoundtripNdf,
@@ -747,7 +747,7 @@ def test_butler_get_reads_planes_together(monkeypatch: pytest.MonkeyPatch) -> No
         Image(rng.normal(100.0, 8.0, size=(4, 8192)), dtype=np.float64, unit=u.nJy),
         mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is very bad, possibly downright evil.")]),
     )
-    with TemporaryButler(masked_image="MaskedImageV2") as helper:
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
         helper.butler.put(mi, helper.masked_image)
         reads = _track_array_reads(monkeypatch, hold_until=3)
         result = helper.butler.get(helper.masked_image)

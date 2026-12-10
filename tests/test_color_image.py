@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -14,8 +14,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from lsst.images import Box, ColorImage, Image, TractFrame
-from lsst.images.tests import (
+from tadpl import Box, ColorImage, Image, TractFrame
+from tadpl.tests import (
     RoundtripFits,
     RoundtripJson,
     RoundtripNdf,
@@ -27,7 +27,7 @@ from lsst.images.tests import (
 try:
     import h5py
 
-    from lsst.images.ndf import _hds
+    from tadpl.ndf import _hds
 
     HAVE_H5PY = True
 except ImportError:
@@ -141,8 +141,8 @@ def test_ndf_layout() -> None:
     with RoundtripNdf(color_image, "ColorImage") as roundtrip:
         f = roundtrip.inspect()
         assert _cls(f["/"]) == "EXT"
-        assert "LSST" in f
-        assert "JSON" in f["/LSST"]
+        assert "TADPL" in f
+        assert "JSON" in f["/TADPL"]
         assert "MORE" not in f
         for channel, index in (("RED", 0), ("GREEN", 1), ("BLUE", 2)):
             assert channel in f

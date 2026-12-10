@@ -7,12 +7,12 @@ The layout is `{name}/{name}-{version}[-{variant}].json`, where `{version}` is `
 A filename carries only the release part of the version; the exact development counter lives in the `schema_version` stamp inside the file.
 
 Every fixture here is read through its live model on every test run, so a model change that alters what a file looks like shows up as fixture drift.
-Run `lsst-images-admin fixtures refresh` after changing a development schema, and `lsst-images-admin fixtures freeze` when finalizing one.
+Run `tadpl-admin fixtures refresh` after changing a development schema, and `tadpl-admin fixtures freeze` when finalizing one.
 
 ## Variants
 
 A `-{variant}` suffix marks a further fixture of the same schema at the same version, so a composite model can cover more than one branch of its optional and union fields, and a fixture derived from a real file can sit beside a synthetic one.
-`visit_image` has `dp1` and `dp2`; `difference_image` has `dp2` and `template_inputs`.
+No schema in this package has a variant yet.
 Each variant is checked, refreshed, frozen, and version-paired independently.
 
 Adding one means writing the file, listing its `(name, variant)` pair in `tests/test_serialization_io.py`, and canonicalizing it with `fixtures refresh` while the version is still in development.
@@ -25,8 +25,7 @@ Generate the file by serializing a model rather than hand-authoring it: a hand-e
 `fixtures refresh` regenerates the twin only while its version is in development.
 Once finalized, the twin is immutable and a mismatch requires a schema-version bump.
 
-`cell_coadd-1.0.0` is the only schema that is both frozen and shipped, and it shipped before validated schema management existed, so shipped files carry `cell_shape: [4, 4]` where the code now writes `{"y": 4, "x": 4}`.
-Both spellings must keep reading, and the `as_shipped` fixture is what records that.
+The pair exists for a schema that shipped in real files whose spelling the current code no longer writes: both spellings must keep reading, and the `as_shipped` fixture is what records that.
 
 ## Retired fixtures
 
@@ -36,28 +35,20 @@ A fixture is retired when the current model genuinely can no longer validate tha
 
 ## Coverage
 
-Run `lsst-images-admin fixtures coverage` to see what these fixtures exercise, which is the question to ask when finalizing a version, because a frozen fixture cannot be widened without a `SCHEMA_VERSION` bump.
+Run `tadpl-admin fixtures coverage` to see what these fixtures exercise, which is the question to ask when finalizing a version, because a frozen fixture cannot be widened without a `SCHEMA_VERSION` bump.
 A schema embedded in another schema's tree is exercised by the container's fixture as well, since every embedded tree carries its own version stamp, so a sub-model's coverage is the union over the whole tree rather than just its own fixtures.
 Gaps in the report are information, not failures: nothing obliges a composite model to hold every sub-schema its own schema admits.
 
-`psfex_psf` has no fixture: it needs PSFEx data this package cannot construct.
-The exemption is recorded in `tests/test_schema_fixtures.py`.
-
-`tests/data/detector.json` is separate sample data, not a schema fixture, and is not part of this tree.
+A schema that cannot have a fixture is recorded, with the reason, in `NO_FIXTURE` in `tests/test_schema_fixtures.py`.
 
 ## Fixtures derived from real files
 
-The `cell_coadd` `as_shipped` fixture, the `visit_image` `dp1` / `dp2` variants, and the
-`difference_image` `dp2` variant (it has no `dp1`) come from real on-disk files via
-`lsst.images.tests._minify_for_fixtures`, which reads a real archive, takes a small representative
-subset, and writes it back as JSON:
+`tadpl.tests._minify_for_fixtures.minify` reads a real archive, takes a small representative subset, and writes it back as JSON:
 
     python -c "
-    from lsst.images.tests._minify_for_fixtures import minify
-    minify('cell_example.fits', 'tests/data/schemas/cell_coadd/cell_coadd-1.0.0-as_shipped.json')
-    minify('dp1.fits', 'tests/data/schemas/visit_image/visit_image-1.0.0.dev-dp1.json')
-    minify('dp2.fits', 'tests/data/schemas/visit_image/visit_image-1.0.0.dev-dp2.json')
-    minify('difference_image_dp2.fits', 'tests/data/schemas/difference_image/difference_image-1.0.0.dev-dp2.json')
+    from tadpl.tests._minify_for_fixtures import minify
+    minify('real_file.fits', 'tests/data/schemas/{name}/{name}-{version}-{variant}.json')
     "
 
-`CellCoadd` regeneration works with just this package installed; `VisitImage` needs a full Rubin environment so the real PSF can be read.
+How to subset an object depends on its type, so the package that defines a schema supplies the function that does it, as an entry point in the `tadpl.minifiers` group named after the schema.
+The entry point loads a callable that takes the object read from the archive and returns a smaller object of the same type.

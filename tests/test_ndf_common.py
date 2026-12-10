@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -14,12 +14,12 @@ from __future__ import annotations
 import pytest
 
 try:
-    from lsst.images.ndf import (
+    from tadpl.ndf import (
         HdsNameShrinker,
         NdfPointerModel,
         archive_path_to_hdf5_path,
     )
-    from lsst.images.ndf._hds import DAT__SZNAM
+    from tadpl.ndf._hds import DAT__SZNAM
 
     HAVE_H5PY = True
 except ImportError:
@@ -31,7 +31,7 @@ skip_no_h5py = pytest.mark.skipif(not HAVE_H5PY, reason="h5py is not installed")
 @skip_no_h5py
 def test_round_trips_through_json() -> None:
     """Verify NdfPointerModel round-trips through JSON serialization."""
-    original = NdfPointerModel(path="/MORE/LSST/PSF")
+    original = NdfPointerModel(path="/MORE/TADPL/PSF")
     json_bytes = original.model_dump_json().encode()
     recovered = NdfPointerModel.model_validate_json(json_bytes)
     assert recovered == original
@@ -41,9 +41,9 @@ def test_round_trips_through_json() -> None:
 def test_archive_path_to_hdf5_path() -> None:
     """Verify archive_path_to_hdf5_path maps archive paths to HDF5 paths."""
     shrinker = HdsNameShrinker()
-    assert archive_path_to_hdf5_path("", shrinker) == "/MORE/LSST/JSON"
-    assert archive_path_to_hdf5_path("/psf", shrinker) == "/MORE/LSST/PSF"
-    assert archive_path_to_hdf5_path("/psf/coefficients", shrinker) == "/MORE/LSST/PSF/COEFFICIENTS"
+    assert archive_path_to_hdf5_path("", shrinker) == "/MORE/TADPL/JSON"
+    assert archive_path_to_hdf5_path("/psf", shrinker) == "/MORE/TADPL/PSF"
+    assert archive_path_to_hdf5_path("/psf/coefficients", shrinker) == "/MORE/TADPL/PSF/COEFFICIENTS"
 
 
 @skip_no_h5py
@@ -51,7 +51,7 @@ def test_archive_path_shrinks_long_components() -> None:
     """Verify long path components are shrunk to the HDS name limit."""
     shrinker = HdsNameShrinker()
     result = archive_path_to_hdf5_path("/psf/this_component_is_too_long", shrinker)
-    assert result.startswith("/MORE/LSST/PSF/")
+    assert result.startswith("/MORE/TADPL/PSF/")
     leaf = result.rsplit("/", 1)[-1]
     assert len(leaf) <= DAT__SZNAM
     # The short parent component is untouched; only the long leaf shrinks.

@@ -1,7 +1,8 @@
 Admin CLI
 =========
 
-These commands can be used to inspect, reformat, convert, and prepare a dataset for testing.
+These commands can be used to inspect and reformat files, and to prepare a dataset for testing.
+Packages that build on ``tadpl`` can add subcommands of their own, which are documented with those packages.
 We are explicitly noting them as administrative commands to allow you to see how the system works but are not promising that the interfaces for these commands will not change or the output.
 For example, the ``inspect`` subcommand is currently the bare minimum and the intent is for it to provide more information later on.
 With that in mind, using these commands in operational scripts should be considered a risk.
@@ -11,6 +12,6 @@ Please contact us if there is functionality you rely on that you would like to h
     :local:
     :depth: 3
 
-.. click:: lsst.images.cli:main
-    :prog: lsst-images-admin
+.. click:: tadpl.cli:main
+    :prog: tadpl-admin
     :nested: full

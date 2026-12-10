@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -14,9 +14,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image, Interval
-from lsst.images.fits import FitsCompressionOptions
-from lsst.images.tests import reset_afw_mask_planes  # noqa: F401
+from tadpl import Box, Image, Interval
+from tadpl.fits import FitsCompressionOptions
+from tadpl.tests import reset_afw_mask_planes  # noqa: F401
 
 try:
     import lsst.afw.image

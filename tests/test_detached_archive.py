@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -14,29 +14,34 @@ import os
 from pathlib import Path
 from typing import Any, cast
 
+import astropy.units as u
+import numpy as np
 import pytest
 
-from lsst.images import VisitImage, VisitImageSerializationModel
-from lsst.images.serialization import (
+from tadpl import GeneralFrame, Image, MaskedImage, MaskedImageSerializationModel, MaskPlane, MaskSchema
+from tadpl.serialization import (
     ArchiveAccessRequiredError,
     ArchiveReadError,
     ArchiveTree,
     DetachedArchive,
     InvalidComponentError,
     open_archive,
-    read_archive,
     write_archive,
 )
-from lsst.images.tests import current_fixture_path
-
-FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
+from tadpl.tests import make_random_sky_projection
 
 
 @pytest.fixture
-def component_probe_env(tmp_path: Path) -> tuple[str, VisitImage, DetachedArchive]:
-    """Return (tmpdir, visit_image, archive) for component-probe tests."""
-    visit_image = read_archive(current_fixture_path(FIXTURE_DIR, "visit_image"))
-    return str(tmp_path), visit_image, DetachedArchive()
+def component_probe_env(tmp_path: Path) -> tuple[str, MaskedImage, DetachedArchive]:
+    """Return (tmpdir, masked_image, archive) for component-probe tests."""
+    rng = np.random.default_rng(23)
+    image = Image(rng.normal(100.0, 8.0, size=(6, 8)), dtype=np.float64, unit=u.nJy, yx0=(5, 8))
+    masked_image = MaskedImage(
+        image,
+        mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is bad.")]),
+        sky_projection=make_random_sky_projection(rng, GeneralFrame(unit=u.pix), image.bbox),
+    )
+    return str(tmp_path), masked_image, DetachedArchive()
 
 
 def test_exception_hierarchy() -> None:
@@ -46,7 +51,7 @@ def test_exception_hierarchy() -> None:
     assert issubclass(ArchiveAccessRequiredError, RuntimeError)
     # This is a control-flow signal, not a corrupt-file diagnosis: it
     # must never be swallowed by 'except ArchiveReadError' handlers
-    # (e.g. the deferred-PSF handling in VisitImage full reads).
+    # (e.g. a full read that defers a component it cannot deserialize).
     assert not issubclass(ArchiveAccessRequiredError, ArchiveReadError)
 
 
@@ -98,40 +103,34 @@ def test_get_opaque_metadata_is_none() -> None:
     assert DetachedArchive().get_opaque_metadata() is None
 
 
-def _get_tree(visit_image: VisitImage, tmpdir: str, extension: str) -> VisitImageSerializationModel[Any]:
+def _get_tree(masked_image: MaskedImage, tmpdir: str, extension: str) -> MaskedImageSerializationModel[Any]:
     """Write the fixture in the given format and return its tree.
 
     The tree is deliberately used after the reader is closed, mirroring
     how the formatter cache holds a tree with no open file.
     """
-    path = os.path.join(tmpdir, "visit_image" + extension)
-    write_archive(visit_image, path)
+    path = os.path.join(tmpdir, "masked_image" + extension)
+    write_archive(masked_image, path)
     with open_archive(path) as reader:
-        return cast(VisitImageSerializationModel[Any], reader.get_tree())
+        return cast(MaskedImageSerializationModel[Any], reader.get_tree())
 
 
 @pytest.mark.parametrize(
     "component",
     [
         "sky_projection",
-        "psf",
-        "obs_info",
-        "summary_stats",
-        "detector",
-        "aperture_corrections",
-        "backgrounds",
-        "band",
         "bbox",
+        "unit",
     ],
 )
 def test_free_components(
-    component: str, component_probe_env: tuple[str, VisitImage, DetachedArchive]
+    component: str, component_probe_env: tuple[str, MaskedImage, DetachedArchive]
 ) -> None:
     """Verify each free component deserializes without file access via
     DetachedArchive.
     """
-    tmpdir, visit_image, archive = component_probe_env
-    tree = _get_tree(visit_image, tmpdir, ".fits")
+    tmpdir, masked_image, archive = component_probe_env
+    tree = _get_tree(masked_image, tmpdir, ".fits")
     value = tree.deserialize_component(component, archive)
     assert value is not None
 
@@ -147,8 +146,8 @@ def test_pixel_components_need_file(
     """Test that pixel components raise ArchiveAccessRequiredError via
     DetachedArchive.
     """
-    tmpdir, visit_image, archive = component_probe_env
-    tree = _get_tree(visit_image, tmpdir, ".fits")
+    tmpdir, masked_image, archive = component_probe_env
+    tree = _get_tree(masked_image, tmpdir, ".fits")
     with pytest.raises(ArchiveAccessRequiredError):
         tree.deserialize_component(component, archive)
 
@@ -162,8 +161,8 @@ def test_json_pixel_components_need_file(
     Inline arrays in a JSON tree still go through archive.get_array,
     so pixel components fall back to the file even for .json.
     """
-    tmpdir, visit_image, archive = component_probe_env
-    tree = _get_tree(visit_image, tmpdir, ".json")
+    tmpdir, masked_image, archive = component_probe_env
+    tree = _get_tree(masked_image, tmpdir, ".json")
     with pytest.raises(ArchiveAccessRequiredError):
         tree.deserialize_component("image", archive)
 
@@ -174,7 +173,7 @@ def test_invalid_component_propagates(
     """Test that that deserializing an unknown component raises
     InvalidComponentError.
     """
-    tmpdir, visit_image, archive = component_probe_env
-    tree = _get_tree(visit_image, tmpdir, ".fits")
+    tmpdir, masked_image, archive = component_probe_env
+    tree = _get_tree(masked_image, tmpdir, ".fits")
     with pytest.raises(InvalidComponentError):
         tree.deserialize_component("not_a_component", archive)

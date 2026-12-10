@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -21,7 +21,7 @@ import pydantic
 import pytest
 from astropy.coordinates import Angle, SkyCoord
 
-from lsst.images import (
+from tadpl import (
     XY,
     YX,
     Bounds,
@@ -33,7 +33,7 @@ from lsst.images import (
     SerializableYX,
     SkyProjection,
 )
-from lsst.images.tests import assert_values_equal, check_bounds_contains_broadcasting
+from tadpl.tests import assert_values_equal, check_bounds_contains_broadcasting
 
 
 class IntervalModel(pydantic.BaseModel):
@@ -477,7 +477,7 @@ def test_box_intersection() -> None:
 
 def test_intersection_bounds_str_repr() -> None:
     """IntersectionBounds str reuses operand str; repr stays eval-ish."""
-    from lsst.images._intersection_bounds import IntersectionBounds
+    from tadpl._intersection_bounds import IntersectionBounds
 
     inter = IntersectionBounds(Box.factory[0:10, 0:20], Box.factory[5:15, 5:25])
     assert str(inter) == "([y=0:10, x=0:20]) ∩ ([y=5:15, x=5:25])"

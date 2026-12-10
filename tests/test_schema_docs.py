@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from lsst.images.schema_docs import generate_schema_docs
-from lsst.images.serialization import write_frozen_schemas
+from tadpl.schema_docs import generate_schema_docs
+from tadpl.serialization import write_frozen_schemas
 
 
 @pytest.fixture(scope="module")
@@ -121,12 +121,12 @@ def test_page_content(generated: tuple[Path, Path]) -> None:
 def test_sub_schema_links(generated: tuple[Path, Path]) -> None:
     """Verify composite schema pages hyperlink their sub-schema pages.
 
-    The cell_coadd field table must link the mask and sky_projection types
+    The masked_image field table must link the mask and sky_projection types
     to those schemas' own generated pages.
     """
     page_dir, _ = generated
-    (cc_dir,) = [p for p in page_dir.glob("cell_coadd-*") if p.is_dir()]
-    text = (cc_dir / "index.rst").read_text()
+    (composite_dir,) = [p for p in page_dir.glob("masked_image-*") if p.is_dir()]
+    text = (composite_dir / "index.rst").read_text()
     assert ":doc:`mask <../mask-" in text
     assert ":doc:`sky_projection <../sky_projection-" in text
 

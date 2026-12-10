@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,18 +17,18 @@ import numpy as np
 import pydantic
 import pytest
 
-from lsst.images import Box, Image
-from lsst.images import fits as images_fits
-from lsst.images import json as images_json
-from lsst.images.fits import FitsInputArchive
-from lsst.images.json import JsonInputArchive
-from lsst.images.serialization import ArchiveInfo, InputArchive
+from tadpl import Box, Image
+from tadpl import fits as images_fits
+from tadpl import json as images_json
+from tadpl.fits import FitsInputArchive
+from tadpl.json import JsonInputArchive
+from tadpl.serialization import ArchiveInfo, InputArchive
 
 try:
     import h5py
 
-    from lsst.images import ndf as images_ndf
-    from lsst.images.ndf import NdfInputArchive
+    from tadpl import ndf as images_ndf
+    from tadpl.ndf import NdfInputArchive
 
     HAVE_H5PY = True
 except ImportError:
@@ -162,7 +162,7 @@ def test_ndf_basic_info_ignores_nested_json(tmp_path: Path) -> None:
     # sorts before "JSON" so a depth-first scan would hit it first.
     payload = json.dumps({"schema_url": "https://images.lsst.io/schemas/aaa_child-9.9.9"})
     with h5py.File(path, "a") as handle:
-        child = handle.require_group("MORE/LSST/AAA")
+        child = handle.require_group("MORE/TADPL/AAA")
         child.create_dataset("JSON", data=np.frombuffer(payload.encode("utf-8"), dtype=np.uint8))
     info = NdfInputArchive.get_basic_info(path)
     assert info.schema_name == "image"

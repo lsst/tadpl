@@ -1,4 +1,4 @@
-.. py:currentmodule:: lsst.images
+.. py:currentmodule:: tadpl
 
 .. _image-slicing-and-boxes:
 
@@ -8,7 +8,7 @@ Image Slicing and Boxes
 Absolute and Local coordinates
 ------------------------------
 
-All `GeneralizedImage` instances in `lsst.images` (`Image`, `Mask`, `MaskedImage`, etc.) have a `bounding box <GeneralizedImage.bbox>` whose minimum coordinate values are not necessarily zero, allowing the image to be located in some larger pixel grid.
+All `GeneralizedImage` instances in `tadpl` (`Image`, `Mask`, `MaskedImage`, etc.) have a `bounding box <GeneralizedImage.bbox>` whose minimum coordinate values are not necessarily zero, allowing the image to be located in some larger pixel grid.
 This is most often used to allow a subimage view to use the same pixel coordinates as its parent.
 Since LSST coadds are built on large *tract* coordinate grids that are subdivided into smaller *patches*, most patch-level images will have a bounding box that does not start at ``(0, 0)``, representing full-tract coordinates instead of single-patch coordinates.
 This nonzero origin is often referred to as ``xy0`` or ``yx0`` (depending on how the coordinates are ordered), and the `GeneralizedImage.yx0` property is available as an alias for the image's bounding box's `Box.min`.
@@ -27,7 +27,7 @@ Subimages are usually obtained by slicing a `GeneralizedImage` with a `Box` defi
 
    subimage = parent[box]
 
-While there is no constraint on user-created `Box` instances, all `Box` instances created or returned by `lsst.images` interfaces are in absolute coordinates.
+While there is no constraint on user-created `Box` instances, all `Box` instances created or returned by `tadpl` interfaces are in absolute coordinates.
 
 When a `Box` isn't already available, the `GeneralizedImage.absolute` property provides a proxy object that can be sliced directly::
 

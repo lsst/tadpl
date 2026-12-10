@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,10 +17,10 @@ import astropy.units as u
 import numpy as np
 from click.testing import CliRunner
 
-from lsst.images import Image, MaskedImage, MaskPlane, MaskSchema
-from lsst.images.cli import main
-from lsst.images.cli._fuzz import shuffle_blocks
-from lsst.images.serialization import read_archive
+from tadpl import Image, MaskedImage, MaskPlane, MaskSchema
+from tadpl.cli import main
+from tadpl.cli._fuzz import shuffle_blocks
+from tadpl.serialization import read_archive
 
 
 def test_consistency_even_blocks() -> None:

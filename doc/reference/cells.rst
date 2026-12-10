@@ -1,9 +1,9 @@
-Cell-Based Coadds
-=================
+Cell Grids
+==========
 
 .. subpackage docs go in __init__.py, not here
 
-.. automodapi:: lsst.images.cells
+.. automodapi:: tadpl.cells
    :no-inheritance-diagram:
    :inherited-members:
-   :allowed-package-names: lsst.images.cells,lsst.images
+   :allowed-package-names: tadpl.cells,tadpl

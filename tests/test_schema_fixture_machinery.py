@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -25,9 +25,9 @@ from packaging.version import Version
 # collection order.
 from schema_doubles import ProjectionTestModel, RetireTestModel  # noqa: F401
 
-import lsst.images.tests._schema_fixtures as schema_fixture_module
-from lsst.images.serialization import ArchiveReadError, ArchiveTree, InputArchive
-from lsst.images.tests import (
+import tadpl.tests._schema_fixtures as schema_fixture_module
+from tadpl.serialization import ArchiveReadError, ArchiveTree, InputArchive
+from tadpl.tests import (
     SchemaFixtureError,
     canonical_fixture_text,
     check_schema_fixtures,
@@ -39,7 +39,7 @@ from lsst.images.tests import (
     read_fixture_tree,
     refresh_schema_fixtures,
 )
-from lsst.images.tests._schema_fixtures import (
+from tadpl.tests._schema_fixtures import (
     _AS_SHIPPED_VARIANT,
     _CANONICAL_VARIANT,
     _fixture_dir_path,
@@ -369,7 +369,7 @@ def test_check_reports_an_unexpected_retired_read_exception(
     )
     retired = json.loads(canonical_fixture_text(_FrozenDouble()))
     retired["schema_version"] = "1.0.0"
-    retired["schema_url"] = "https://images.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
+    retired["schema_url"] = "https://tadpl.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
     retired["min_read_version"] = 999
     _write(
         directory / "retired",
@@ -477,7 +477,7 @@ def test_check_does_not_flag_a_retired_fixture_as_unfrozen(tmp_path: Path) -> No
     _write(schemas / "fixture_machinery_frozen", "fixture_machinery_frozen-1.2.3.json", "{}\n")
     retired = json.loads(canonical_fixture_text(_FrozenDouble()))
     retired["schema_version"] = "1.0.0"
-    retired["schema_url"] = "https://images.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
+    retired["schema_url"] = "https://tadpl.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
     retired["min_read_version"] = 999
     _write(
         fixtures / "fixture_machinery_frozen" / "retired",
@@ -507,7 +507,7 @@ def test_check_does_not_canonicalize_a_retired_as_shipped_fixture(tmp_path: Path
     )
     retired = json.loads(canonical_fixture_text(_FrozenDouble()))
     retired["schema_version"] = "1.0.0"
-    retired["schema_url"] = "https://images.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
+    retired["schema_url"] = "https://tadpl.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
     retired["min_read_version"] = 999
     # Both halves of the retired pair, so the bug being guarded against
     # (reaching read_fixture_tree(shipped) instead of short-circuiting on a
@@ -608,7 +608,7 @@ def test_check_reports_a_superseded_frozen_document_with_no_fixture(tmp_path: Pa
     # A retired fixture at that version counts as present.
     retired = json.loads(canonical_fixture_text(_FrozenDouble()))
     retired["schema_version"] = "1.0.0"
-    retired["schema_url"] = "https://images.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
+    retired["schema_url"] = "https://tadpl.lsst.io/schemas/fixture_machinery_frozen-1.0.0"
     retired["min_read_version"] = 999
     _write(
         fixtures / "fixture_machinery_frozen" / "retired",
@@ -840,7 +840,7 @@ def test_freeze_refuses_an_as_shipped_development_fixture(tmp_path: Path) -> Non
     shipped_text = (
         '{"label": "shipped", "min_read_version": 1, '
         '"schema_version": "1.2.3.dev0", '
-        '"schema_url": "https://images.lsst.io/schemas/fixture_machinery_frozen-1.2.3.dev0"}'
+        '"schema_url": "https://tadpl.lsst.io/schemas/fixture_machinery_frozen-1.2.3.dev0"}'
     )
     shipped_path = _write(directory, "fixture_machinery_frozen-1.2.3.dev-as_shipped.json", shipped_text)
     twin_path = _write(
@@ -1078,7 +1078,7 @@ def test_check_accepts_a_retired_fixture_that_is_rejected(tmp_path: Path) -> Non
         directory / "retired",
         "retire_test-1.0.0.json",
         '{\n  "schema_version": "1.0.0",\n  "min_read_version": 1,\n'
-        '  "schema_url": "https://images.lsst.io/schemas/retire_test-1.0.0"\n}\n',
+        '  "schema_url": "https://tadpl.lsst.io/schemas/retire_test-1.0.0"\n}\n',
     )
     # Every schema in schema_doubles shares this __module__, so the package
     # filter pulls all of them in; exempt the ones this test is not about,
@@ -1118,7 +1118,7 @@ def test_check_reports_a_retired_fixture_at_the_live_version(tmp_path: Path) -> 
         directory / "retired",
         "retire_test-2.0.0.json",
         '{\n  "schema_version": "2.0.0",\n  "min_read_version": 2,\n'
-        '  "schema_url": "https://images.lsst.io/schemas/retire_test-2.0.0"\n}\n',
+        '  "schema_url": "https://tadpl.lsst.io/schemas/retire_test-2.0.0"\n}\n',
     )
     problems = check_schema_fixtures(
         tmp_path,

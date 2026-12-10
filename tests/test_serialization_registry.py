@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -10,16 +10,17 @@
 # license that can be found in the LICENSE file.
 from __future__ import annotations
 
+import importlib.metadata
 from typing import Any, ClassVar
 from unittest import mock
 
 import pytest
 
-from lsst.images import SkyProjection, VisitImage
-from lsst.images._image import ImageSerializationModel
-from lsst.images._visit_image import VisitImageSerializationModel
-from lsst.images.serialization import ArchiveTree, _io, class_for_schema, public_type_for_schema
-from lsst.images.serialization._io import _REGISTRY, register_schema_class
+from tadpl import MaskedImage, SkyProjection
+from tadpl._image import ImageSerializationModel
+from tadpl._masked_image import MaskedImageSerializationModel
+from tadpl.serialization import ArchiveReadError, ArchiveTree, class_for_schema, public_type_for_schema
+from tadpl.serialization._io import _BUILTIN_SCHEMA_PROVIDERS, _REGISTRY, register_schema_class
 
 
 def test_unknown_returns_none() -> None:
@@ -27,12 +28,12 @@ def test_unknown_returns_none() -> None:
     assert class_for_schema("does-not-exist") is None
 
 
-def test_visit_image_registered() -> None:
-    """Verify visit_image is registered and maps to
-    VisitImageSerializationModel.
+def test_masked_image_registered() -> None:
+    """Verify masked_image is registered and maps to
+    MaskedImageSerializationModel.
     """
-    cls = class_for_schema("visit_image")
-    assert cls is VisitImageSerializationModel
+    cls = class_for_schema("masked_image")
+    assert cls is MaskedImageSerializationModel
 
 
 def test_nested_image_registered() -> None:
@@ -50,7 +51,7 @@ def test_duplicate_registration_raises() -> None:
     raises RuntimeError.
     """
     # Re-registering the same class is a no-op.
-    register_schema_class(VisitImageSerializationModel)
+    register_schema_class(MaskedImageSerializationModel)
 
     # Defining a subclass that redeclares SCHEMA_NAME triggers
     # __pydantic_init_subclass__, which calls register_schema_class
@@ -58,8 +59,8 @@ def test_duplicate_registration_raises() -> None:
     # call raises RuntimeError.
     with pytest.raises(RuntimeError):
 
-        class _Imposter(VisitImageSerializationModel):  # type: ignore[misc]
-            SCHEMA_NAME: ClassVar[str] = "visit_image"
+        class _Imposter(MaskedImageSerializationModel):  # type: ignore[misc]
+            SCHEMA_NAME: ClassVar[str] = "masked_image"
             SCHEMA_VERSION: ClassVar[str] = "1.0.0"
 
 
@@ -67,7 +68,7 @@ def test_builtin_provider_loaded_on_miss() -> None:
     """Verify builtin schema providers are loaded lazily on a registry
     cache miss.
     """
-    schema_names = ("cell_aperture_correction_map", "cell_coadd", "cell_psf", "coadd_provenance")
+    schema_names = ("gaussian_psf", "image_basis_convolution_kernel", "piff_psf")
     saved = {schema_name: _REGISTRY.pop(schema_name, None) for schema_name in schema_names}
     try:
         for schema_name in schema_names:
@@ -80,9 +81,33 @@ def test_builtin_provider_loaded_on_miss() -> None:
         _REGISTRY.update({schema_name: cls for schema_name, cls in saved.items() if cls is not None})
 
 
-def test_entry_point_provider_loaded_on_miss() -> None:
+def test_builtin_providers_are_named_by_public_modules() -> None:
+    """Verify each builtin provider names its class by a module that is
+    part of the public interface.
+    """
+    for schema_name, provider in _BUILTIN_SCHEMA_PROVIDERS.items():
+        module_name, _, _ = provider.partition(":")
+        assert not any(part.startswith("_") for part in module_name.split(".")), (
+            f"schema_name={schema_name!r}: {provider!r} names a private module"
+        )
+
+
+def _patch_schema_entry_points(group: str, *entry_points: Any) -> Any:
+    """Patch entry point discovery so that only ``group`` has entry points."""
+
+    def entry_points_for(**kwargs: Any) -> list[Any]:
+        if kwargs["group"] != group:
+            return []
+        return [entry_point for entry_point in entry_points if kwargs.get("name") in (None, entry_point.name)]
+
+    return mock.patch.object(importlib.metadata, "entry_points", side_effect=entry_points_for)
+
+
+@pytest.mark.parametrize("group", ["tadpl.schemas", "lsst.images.schemas"])
+def test_entry_point_provider_loaded_on_miss(group: str) -> None:
     """Verify entry-point providers are loaded lazily on a registry
-    cache miss.
+    cache miss, from the group this package defines and from the one
+    ``lsst.images`` defined for the same purpose.
     """
 
     class _EntryPointTree(ArchiveTree):
@@ -90,10 +115,11 @@ def test_entry_point_provider_loaded_on_miss() -> None:
         SCHEMA_VERSION: ClassVar[str] = "1.0.0"
         MIN_READ_VERSION: ClassVar[int] = 1
 
-        def deserialize(self, archive: Any, **kwargs: Any) -> VisitImage:
+        def deserialize(self, archive: Any, **kwargs: Any) -> MaskedImage:
             raise AssertionError("not used")
 
     class _FakeEntryPoint:
+        name = "_entry_point_schema_test"
         value = "tests.test_serialization_registry:_EntryPointTree"
 
         def load(self) -> type[ArchiveTree]:
@@ -101,26 +127,93 @@ def test_entry_point_provider_loaded_on_miss() -> None:
 
     _REGISTRY.pop("_entry_point_schema_test", None)
     try:
-        with mock.patch.object(
-            _io.importlib.metadata,
-            "entry_points",
-            return_value=[_FakeEntryPoint()],
-        ) as entry_points:
+        with _patch_schema_entry_points(group, _FakeEntryPoint()) as entry_points:
             cls = class_for_schema("_entry_point_schema_test")
-        entry_points.assert_called_once_with(
-            group="lsst.images.schemas",
-            name="_entry_point_schema_test",
-        )
+        # The second group is only read when the first has no provider.
+        groups_read = ["tadpl.schemas", "lsst.images.schemas"]
+        assert entry_points.call_args_list == [
+            mock.call(group=group_read, name="_entry_point_schema_test")
+            for group_read in groups_read[: groups_read.index(group) + 1]
+        ]
         assert cls is _EntryPointTree
     finally:
         _REGISTRY.pop("_entry_point_schema_test", None)
 
 
-def test_concrete_type() -> None:
-    """Verify public_type_for_schema returns VisitImage for the
-    visit_image schema.
+def test_entry_point_provider_in_both_groups_is_loaded_once() -> None:
+    """Verify a provider that declares its schema in both entry point
+    groups is loaded once.
     """
-    assert public_type_for_schema("visit_image") is VisitImage
+
+    class _BothGroupsTree(ArchiveTree):
+        SCHEMA_NAME: ClassVar[str] = "_both_groups_schema_test"
+        SCHEMA_VERSION: ClassVar[str] = "1.0.0"
+        MIN_READ_VERSION: ClassVar[int] = 1
+
+        def deserialize(self, archive: Any, **kwargs: Any) -> MaskedImage:
+            raise AssertionError("not used")
+
+    loads: list[str] = []
+
+    class _FakeEntryPoint:
+        name = "_both_groups_schema_test"
+        value = "tests.test_serialization_registry:_BothGroupsTree"
+
+        def __init__(self, group: str) -> None:
+            self.group = group
+
+        def load(self) -> type[ArchiveTree]:
+            loads.append(self.group)
+            return _BothGroupsTree
+
+    def entry_points_for(**kwargs: Any) -> list[Any]:
+        return [_FakeEntryPoint(kwargs["group"])]
+
+    _REGISTRY.pop("_both_groups_schema_test", None)
+    try:
+        with mock.patch.object(importlib.metadata, "entry_points", side_effect=entry_points_for):
+            cls = class_for_schema("_both_groups_schema_test")
+        assert cls is _BothGroupsTree
+        assert loads == ["tadpl.schemas"]
+    finally:
+        _REGISTRY.pop("_both_groups_schema_test", None)
+
+
+class _NotATree:
+    """Stands in for a schema class that derives from the ``ArchiveTree`` of
+    another package.
+    """
+
+
+class _NotATreeEntryPoint:
+    name = "_not_a_tree_schema_test"
+    value = "tests.test_serialization_registry:_NotATree"
+
+    def load(self) -> type:
+        return _NotATree
+
+
+def test_entry_point_that_registers_nothing_is_an_error() -> None:
+    """Verify a ``tadpl.schemas`` provider has to register its schema."""
+    with _patch_schema_entry_points("tadpl.schemas", _NotATreeEntryPoint()):
+        with pytest.raises(ArchiveReadError, match="did not register that schema"):
+            class_for_schema("_not_a_tree_schema_test")
+
+
+def test_lsst_images_entry_point_that_registers_nothing_is_ignored() -> None:
+    """Verify an ``lsst.images.schemas`` provider that supplies no class
+    for this package, as one of a version of ``lsst.images`` that does not
+    use this package does not, is treated as no provider at all.
+    """
+    with _patch_schema_entry_points("lsst.images.schemas", _NotATreeEntryPoint()):
+        assert class_for_schema("_not_a_tree_schema_test") is None
+
+
+def test_concrete_type() -> None:
+    """Verify public_type_for_schema returns MaskedImage for the
+    masked_image schema.
+    """
+    assert public_type_for_schema("masked_image") is MaskedImage
 
 
 def test_generic_in_memory_type() -> None:
@@ -160,7 +253,7 @@ def test_every_subclass_registered() -> None:
     # classes whose modules belong to the package itself.
     missing: list[str] = []
     for cls in _all_concrete_archive_tree_subclasses():
-        if not cls.__module__.startswith("lsst.images"):
+        if not cls.__module__.startswith("tadpl"):
             continue
         registered = _REGISTRY.get(cls.SCHEMA_NAME)
         if registered is None or registered is not cls:
@@ -177,7 +270,7 @@ def test_every_registered_class_declares_public_type() -> None:
     # _DummyArchiveTree) may register but are not part of the package.
     unresolved: list[str] = []
     for cls in _REGISTRY.values():
-        if not cls.__module__.startswith("lsst.images"):
+        if not cls.__module__.startswith("tadpl"):
             continue
         if not isinstance(getattr(cls, "PUBLIC_TYPE", None), type):
             unresolved.append(cls.__qualname__)

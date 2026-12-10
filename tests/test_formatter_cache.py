@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -10,33 +10,21 @@
 # license that can be found in the LICENSE file.
 from __future__ import annotations
 
-from pathlib import Path
-
+import astropy.units as u
 import numpy as np
 import pytest
 
-from lsst.images import Box, VisitImage
-from lsst.images.serialization import open_archive, read_archive
-from lsst.images.tests import TemporaryButler, current_fixture_path
-
-try:
-    # The formatter module requires lsst.daf.butler.
-    from lsst.images.formatters import GenericFormatter, _TreeCache
-
-    HAVE_BUTLER = True
-except ImportError:
-    HAVE_BUTLER = False
-
-skip_no_butler = pytest.mark.skipif(not HAVE_BUTLER, reason="lsst.daf.butler could not be imported.")
-
-FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
+from tadpl import Box, GeneralFrame, Image, MaskedImage, MaskPlane, MaskSchema
+from tadpl.formatters import GenericFormatter, _TreeCache
+from tadpl.serialization import open_archive
+from tadpl.tests import TemporaryButler, make_random_sky_projection
 
 
 def _count_ser_opens():
-    """Return a patch that counts calls to lsst.images.serialization.open."""
+    """Return a patch that counts calls to tadpl.serialization.open."""
     import unittest.mock
 
-    return unittest.mock.patch("lsst.images.serialization.open_archive", side_effect=open_archive)
+    return unittest.mock.patch("tadpl.serialization.open_archive", side_effect=open_archive)
 
 
 def _reset_cache() -> None:
@@ -45,114 +33,109 @@ def _reset_cache() -> None:
 
 
 @pytest.fixture(scope="session")
-def visit_image() -> VisitImage:
-    """Return a test VisitImage."""
-    return read_archive(current_fixture_path(FIXTURE_DIR, "visit_image"))
+def masked_image() -> MaskedImage:
+    """Return a small MaskedImage that has a sky projection."""
+    rng = np.random.default_rng(29)
+    image = Image(rng.normal(100.0, 8.0, size=(6, 8)), dtype=np.float64, unit=u.nJy, yx0=(5, 8))
+    return MaskedImage(
+        image,
+        mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is bad.")]),
+        sky_projection=make_random_sky_projection(rng, GeneralFrame(unit=u.pix), image.bbox),
+    )
 
 
-@skip_no_butler
-def test_free_component_reads_share_one_open(visit_image: VisitImage) -> None:
+def test_free_component_reads_share_one_open(masked_image: MaskedImage) -> None:
     """Verify multiple free component reads share a single
     serialization.open_archive call.
     """
-    with TemporaryButler(visit_image="VisitImage") as helper:
-        helper.butler.put(visit_image, helper.visit_image)
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
+        helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
         with _count_ser_opens() as mocked:
-            summary_stats = helper.butler.get(helper.visit_image.makeComponentRef("summary_stats"))
+            bbox = helper.butler.get(helper.masked_image.makeComponentRef("bbox"))
             assert mocked.call_count == 1
-            obs_info = helper.butler.get(helper.visit_image.makeComponentRef("obs_info"))
-            sky_projection = helper.butler.get(helper.visit_image.makeComponentRef("sky_projection"))
+            unit = helper.butler.get(helper.masked_image.makeComponentRef("unit"))
+            sky_projection = helper.butler.get(helper.masked_image.makeComponentRef("sky_projection"))
             assert mocked.call_count == 1
-        assert summary_stats == visit_image.summary_stats
-        assert obs_info == visit_image.obs_info
-        assert sky_projection is not None
+        assert bbox == masked_image.bbox
+        assert unit == masked_image.unit
+        assert sky_projection == masked_image.sky_projection
     _reset_cache()
 
 
-@skip_no_butler
-def test_cached_components_are_independent(visit_image: VisitImage) -> None:
+def test_cached_components_are_independent(masked_image: MaskedImage) -> None:
     """Verify repeated component reads return equal but independent objects."""
-    with TemporaryButler(visit_image="VisitImage") as helper:
-        helper.butler.put(visit_image, helper.visit_image)
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
+        helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
-        ref = helper.visit_image.makeComponentRef("summary_stats")
+        ref = helper.masked_image.makeComponentRef("sky_projection")
         first = helper.butler.get(ref)
         second = helper.butler.get(ref)
         assert first == second
         assert first is not second
-        # Mutating one result must not leak into later reads.
-        first.zeroPoint = -100.0
-        third = helper.butler.get(ref)
-        assert third == second
-        assert third != first
     _reset_cache()
 
 
-@skip_no_butler
-def test_pixel_component_falls_back_to_file(visit_image: VisitImage) -> None:
+def test_pixel_component_falls_back_to_file(masked_image: MaskedImage) -> None:
     """Verify pixel component reads bypass the cache and re-open the file."""
-    with TemporaryButler(visit_image="VisitImage") as helper:
-        helper.butler.put(visit_image, helper.visit_image)
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
+        helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
         with _count_ser_opens() as mocked:
-            helper.butler.get(helper.visit_image.makeComponentRef("summary_stats"))
+            helper.butler.get(helper.masked_image.makeComponentRef("bbox"))
             assert mocked.call_count == 1
-            image = helper.butler.get(helper.visit_image.makeComponentRef("image"))
+            image = helper.butler.get(helper.masked_image.makeComponentRef("image"))
             assert mocked.call_count == 2
-        np.testing.assert_array_equal(image.array, visit_image.image.array)
+        np.testing.assert_array_equal(image.array, masked_image.image.array)
     _reset_cache()
 
 
-@skip_no_butler
-def test_parameterized_read_bypasses_cache(visit_image: VisitImage) -> None:
+def test_parameterized_read_bypasses_cache(masked_image: MaskedImage) -> None:
     """Verify a parameterized (bbox) component read bypasses the cache."""
-    with TemporaryButler(visit_image="VisitImage") as helper:
-        helper.butler.put(visit_image, helper.visit_image)
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
+        helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
-        bbox = visit_image.bbox
+        bbox = masked_image.bbox
         cutout_box = Box.factory[bbox.y.start : bbox.y.start + 2, bbox.x.start : bbox.x.start + 2]
         with _count_ser_opens() as mocked:
-            helper.butler.get(helper.visit_image.makeComponentRef("summary_stats"))
+            helper.butler.get(helper.masked_image.makeComponentRef("bbox"))
             assert mocked.call_count == 1
             cutout = helper.butler.get(
-                helper.visit_image.makeComponentRef("image"), parameters={"bbox": cutout_box}
+                helper.masked_image.makeComponentRef("image"), parameters={"bbox": cutout_box}
             )
             assert mocked.call_count == 2
         assert cutout.bbox == cutout_box
     _reset_cache()
 
 
-@skip_no_butler
-def test_full_read_populates_cache(visit_image: VisitImage) -> None:
+def test_full_read_populates_cache(masked_image: MaskedImage) -> None:
     """Verify a full object read populates the cache for subsequent component
     reads.
     """
-    with TemporaryButler(visit_image="VisitImage") as helper:
-        helper.butler.put(visit_image, helper.visit_image)
+    with TemporaryButler(format="fits", masked_image="MaskedImageV2") as helper:
+        helper.butler.put(masked_image, helper.masked_image)
         _reset_cache()
-        helper.butler.get(helper.visit_image)
+        helper.butler.get(helper.masked_image)
         with _count_ser_opens() as mocked:
-            helper.butler.get(helper.visit_image.makeComponentRef("obs_info"))
+            helper.butler.get(helper.masked_image.makeComponentRef("unit"))
             assert mocked.call_count == 0
     _reset_cache()
 
 
-@skip_no_butler
-def test_cache_invalidated_across_datasets(visit_image: VisitImage) -> None:
+def test_cache_invalidated_across_datasets(masked_image: MaskedImage) -> None:
     """Verify the cache is invalidated when switching between dataset
     references.
     """
-    with TemporaryButler(vi_a="VisitImage", vi_b="VisitImage") as helper:
-        helper.butler.put(visit_image, helper.vi_a)
-        helper.butler.put(visit_image, helper.vi_b)
+    with TemporaryButler(format="fits", mi_a="MaskedImageV2", mi_b="MaskedImageV2") as helper:
+        helper.butler.put(masked_image, helper.mi_a)
+        helper.butler.put(masked_image, helper.mi_b)
         _reset_cache()
         with _count_ser_opens() as mocked:
-            helper.butler.get(helper.vi_a.makeComponentRef("summary_stats"))
+            helper.butler.get(helper.mi_a.makeComponentRef("bbox"))
             assert mocked.call_count == 1
-            helper.butler.get(helper.vi_b.makeComponentRef("summary_stats"))
+            helper.butler.get(helper.mi_b.makeComponentRef("bbox"))
             assert mocked.call_count == 2
-            # vi_b evicted vi_a, so reading vi_a again reopens its file.
-            helper.butler.get(helper.vi_a.makeComponentRef("obs_info"))
+            # mi_b evicted mi_a, so reading mi_a again reopens its file.
+            helper.butler.get(helper.mi_a.makeComponentRef("unit"))
             assert mocked.call_count == 3
     _reset_cache()

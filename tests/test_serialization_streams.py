@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -17,19 +17,20 @@ import io
 from collections.abc import Callable
 from pathlib import Path
 
+import astropy.units as u
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image, Mask
-from lsst.images.fits import FitsInputArchive
-from lsst.images.json import JsonInputArchive
-from lsst.images.serialization import open_archive, read_archive, write_archive
-from lsst.images.tests import current_fixture_path
+from tadpl import Box, GeneralFrame, Image, Mask, MaskedImage, MaskPlane, MaskSchema
+from tadpl.fits import FitsInputArchive
+from tadpl.json import JsonInputArchive
+from tadpl.serialization import open_archive, read_archive, write_archive
+from tadpl.tests import make_random_sky_projection
 
 try:
     import h5py  # noqa: F401  -- detect availability for NDF stream skips
 
-    from lsst.images.ndf import NdfInputArchive
+    from tadpl.ndf import NdfInputArchive
 
     H5PY_AVAILABLE = True
 except ImportError:
@@ -49,8 +50,6 @@ except ImportError:
 
 skip_no_h5py = pytest.mark.skipif(not H5PY_AVAILABLE, reason="h5py is not installed")
 skip_no_zstd = pytest.mark.skipif(not ZSTD_AVAILABLE, reason="no zstd decompressor available")
-
-FIXTURE_DIR = Path(__file__).parent / "data" / "schemas"
 
 
 def _zstd_compress(data: bytes) -> bytes:
@@ -198,14 +197,20 @@ def test_open_stream_components(tmp_path: Path) -> None:
     """Verify open_archive() accepts a stream and supports component
     reads.
     """
-    visit_image = read_archive(current_fixture_path(FIXTURE_DIR, "visit_image"))
-    stream = io.BytesIO(_serialized_bytes(visit_image, ".fits", tmp_path))
+    rng = np.random.default_rng(37)
+    image = Image(rng.normal(100.0, 8.0, size=(6, 8)), dtype=np.float64, unit=u.nJy, yx0=(5, 8))
+    masked_image = MaskedImage(
+        image,
+        mask_schema=MaskSchema([MaskPlane("BAD", "Pixel is bad.")]),
+        sky_projection=make_random_sky_projection(rng, GeneralFrame(unit=u.pix), image.bbox),
+    )
+    stream = io.BytesIO(_serialized_bytes(masked_image, ".fits", tmp_path))
     with open_archive(stream) as reader:
-        assert reader.info.schema_name == "visit_image"
+        assert reader.info.schema_name == "masked_image"
         assert isinstance(reader.metadata, dict)
         assert reader.get_component("sky_projection") is not None
         full = reader.read()
-    assert type(full).__name__ == "VisitImage"
+    assert type(full).__name__ == "MaskedImage"
 
 
 def _write_compressed(

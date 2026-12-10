@@ -1,4 +1,4 @@
-# This file is part of lsst-images.
+# This file is part of tadpl.
 #
 # Developed for the LSST Data Management System.
 # This product includes software developed by the LSST Project
@@ -18,11 +18,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from lsst.images import Box, Image
-from lsst.images.describe import DescribableMixin, Report
-from lsst.images.psfs import GaussianPointSpreadFunction, PiffWrapper, PointSpreadFunction, PSFExWrapper
-from lsst.images.psfs._piff import PiffObjectModel, _ArchivePiffReader, _ArchivePiffWriter
-from lsst.images.tests import (
+from tadpl import Box, Image
+from tadpl.describe import DescribableMixin, Report
+from tadpl.psfs import GaussianPointSpreadFunction, PiffWrapper, PointSpreadFunction
+from tadpl.psfs._piff import PiffObjectModel, _ArchivePiffReader, _ArchivePiffWriter
+from tadpl.tests import (
     RoundtripFits,
     RoundtripJson,
     RoundtripNdf,
@@ -64,27 +64,6 @@ def legacy_piff_psf_and_bbox(reset_afw_mask_planes: None) -> tuple[LegacyPsf, Bo
     except ImportError:
         pytest.skip("'piff' could not be imported.")
     filename = os.path.join(EXTERNAL_DATA_DIR, "dp2", "legacy", "visit_image.fits")
-    reader = ExposureFitsReader(filename)
-    legacy_psf = reader.readPsf()
-    bounds = Box.from_legacy(reader.readBBox())
-    return legacy_psf, bounds
-
-
-@pytest.fixture
-def legacy_psfex_psf_and_bbox(reset_afw_mask_planes: None) -> tuple[LegacyPsf, Box]:  # noqa: F811
-    """Return a legacy PSFEx PSF and its bounding box
-
-    Skips if TESTDATA_IMAGES_DIR is unset, afw is unavailable, or psfex is
-    unavailable.
-    """
-    if EXTERNAL_DATA_DIR is None:
-        pytest.skip("TESTDATA_IMAGES_DIR is not in the environment.")
-    try:
-        from lsst.afw.image import ExposureFitsReader
-        from lsst.meas.extensions.psfex import PsfexPsf  # noqa: F401
-    except ImportError:
-        pytest.skip("'lsst.afw.image' or 'lsst.meas.extensions.psfex' could not be imported.")
-    filename = os.path.join(EXTERNAL_DATA_DIR, "dp2", "legacy", "preliminary_visit_image.fits")
     reader = ExposureFitsReader(filename)
     legacy_psf = reader.readPsf()
     bounds = Box.from_legacy(reader.readBBox())
@@ -303,23 +282,3 @@ def test_piff_ndf_roundtrip(legacy_piff_psf_and_bbox: tuple[LegacyPsf, Box]) -> 
     with RoundtripNdf(psf) as roundtrip:
         pass
     compare_psf_to_legacy(roundtrip.result, legacy_psf)
-
-
-def test_psfex(legacy_psfex_psf_and_bbox: tuple[LegacyPsf, Box]) -> None:
-    """Test wrapping a legacy PSFEx PSF and round-tripping through FITS and
-    JSON.
-    """
-    from lsst.meas.extensions.psfex import PsfexPsf
-
-    legacy_psf, bounds = legacy_psfex_psf_and_bbox
-    psf = PointSpreadFunction.from_legacy(legacy_psf, bounds)
-    assert isinstance(psf, PSFExWrapper)
-    assert psf.bounds == bounds
-    assert isinstance(psf.legacy_psf, PsfexPsf)
-    compare_psf_to_legacy(psf, legacy_psf)
-    with RoundtripFits(psf) as roundtrip1:
-        pass
-    compare_psf_to_legacy(roundtrip1.result, legacy_psf)
-    with RoundtripJson(psf) as roundtrip2:
-        pass
-    compare_psf_to_legacy(roundtrip2.result, legacy_psf)
