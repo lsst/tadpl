@@ -27,12 +27,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      # Lets h5py build from source on Python versions it has no wheel for.
-      # A wheel bundles its own HDF5 and ignores this one.
-      - name: Install HDF5
+      # Lets h5py (HDF5) and galsim (FFTW, Eigen) build from source on Python
+      # versions they have no wheel for. A wheel bundles its own libraries
+      # and ignores these.
+      - name: Install C libraries for source builds
         run: |
           sudo apt-get update
-          sudo apt-get install -y libhdf5-dev
+          sudo apt-get install -y libhdf5-dev libfftw3-dev libeigen3-dev
 
       - name: Install dependencies
         shell: bash -l {0}
