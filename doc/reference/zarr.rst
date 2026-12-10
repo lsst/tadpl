@@ -17,19 +17,19 @@ Standards alignment
 -------------------
 
 The on-disk container is `Zarr v3 <https://zarr.dev>`_.
-On top of that we layer four community standards so the same bytes are usable by tools that don't know anything about LSST:
+On top of that we layer four community standards so the same bytes are usable by tools that don't know anything about tadpl:
 
 * `xarray / CF-conventions <https://cfconventions.org>`_ — every array carries an ``_ARRAY_DIMENSIONS`` attribute and a v3 ``dimension_names`` metadata field.  The mask carries CF ``flag_masks`` / ``flag_meanings`` / ``flag_descriptions`` so any CF-aware tool can interpret the bit assignments.
 * `OME-NGFF v0.5 <https://ngff.openmicroscopy.org>`_ — the root group carries a ``multiscales`` block whose only ``dataset.path`` points back at the same ``image`` array.  This makes the same archive openable by OME-Zarr tooling without any byte duplication.
 * `Geo-Zarr <https://github.com/zarr-developers/geozarr-spec>`_ shape compatibility — sibling arrays sharing ``(y, x)`` dimensions with CF flag attributes is the same convention ``rasterio`` and ``GDAL``'s Zarr driver expect for raster + mask layers.
-* `LSST archive tree <#data-model>`_ — a Pydantic JSON document at ``/lsst_json`` carries the full LSST-specific metadata (WCS, PSF, detector, butler info, …) that the community standards have no place for.  Same convention as the FITS backend's ``JSON`` HDU and the NDF backend's ``/MORE/LSST/JSON`` path.
+* `tadpl archive tree <#data-model>`_ — a Pydantic JSON document at ``/tadpl_json`` carries the full tadpl-specific metadata (WCS, PSF, detector, butler info, …) that the community standards have no place for.  Same convention as the FITS backend's ``JSON`` HDU and the NDF backend's ``/MORE/TADPL/JSON`` path.
 
 Data model
 ----------
 
 Every archive contains the following pieces:
 
-``/lsst_json`` (1-D ``uint8``)
+``/tadpl_json`` (1-D ``uint8``)
     UTF-8 encoded JSON of the Pydantic archive tree (see `~tadpl.serialization.ArchiveTree`).
     The round-trip authority — every array reference, projection, PSF, mask schema, butler provenance, etc. lives here.
     SIP polynomials and other ``PolyMap``-based distortions round-trip byte-exact through the chain of `Mapping <https://starlink-pyast.readthedocs.io/en/latest/Mapping.html>`_ models embedded in this JSON.
@@ -38,11 +38,11 @@ Every archive contains the following pieces:
 Root attributes (``zarr.json`` ``attributes``)
     Three namespaces:
 
-    * ``lsst.*`` — backend-specific keys: ``archive_class``, ``json``, ``opaque_metadata_format``, ``cell_grid``, ``wcs_simplified_dropped``.
+    * ``tadpl.*`` — backend-specific keys: ``archive_class``, ``json``, ``opaque_metadata_format``, ``cell_grid``, ``wcs_simplified_dropped``.
     * ``ome.*`` — OME-NGFF v0.5 ``multiscales`` block (and ``omero/channels`` when a channel axis exists).
     * top-level — CF / xarray attributes that aren't tied to a specific axis.
 
-``/lsst/opaque_metadata/fits/primary`` (2-D ``(N, 80) uint8``)
+``/tadpl/opaque_metadata/fits/primary`` (2-D ``(N, 80) uint8``)
     Present only when an object originated from a FITS read.
     Holds the primary HDU's card stream verbatim — ``Header.tostring()`` reshaped one row per card.
     ``COMMENT``, ``HISTORY``, ``HIERARCH``, and ``CONTINUE`` cards survive byte-for-byte.
@@ -61,9 +61,9 @@ Chunks
 
 Sharding
     Bulk pixel arrays (``image`` / ``variance`` / ``mask`` / ``CellCoadd``'s ``psf``) are sharded by default so a remote archive on S3 / GCS is a small number of objects rather than thousands of chunk files.
-    The shard shape is chosen by a byte-budget rule that grows axes whose chunk does not already cover the full extent until each shard is close to ``LSST_IMAGES_ZARR_TARGET_SHARD_BYTES`` of uncompressed data; the default budget is 16 MiB.
+    The shard shape is chosen by a byte-budget rule that grows axes whose chunk does not already cover the full extent until each shard is close to ``TADPL_ZARR_TARGET_SHARD_BYTES`` of uncompressed data; the default budget is 16 MiB.
     Shard axes are always integer multiples of the corresponding chunk axes, capped at the array extent.
-    Tiny single-chunk arrays (``lsst_json``, ``wcs_ast``, the FITS opaque-metadata block, per-PSF parameter arrays whose chunks already cover the whole array) are left unsharded — sharding them would only add a layer of indirection.
+    Tiny single-chunk arrays (``tadpl_json``, ``wcs_ast``, the FITS opaque-metadata block, per-PSF parameter arrays whose chunks already cover the whole array) are left unsharded — sharding them would only add a layer of indirection.
     Sharding can be disabled or overridden per-array by passing ``shards={"image": None, ...}`` to `~tadpl.zarr.write`.
 
 Stores
@@ -82,16 +82,16 @@ Example layouts
 The most common case — a single detector exposure with a projection, PSF, and detector geometry::
 
     visit.zarr/
-    ├── zarr.json                                ← root attrs (lsst.archive_class="VisitImage",
+    ├── zarr.json                                ← root attrs (tadpl.archive_class="VisitImage",
     │                                              ome.multiscales, data_model, version, …)
     ├── image/                                   ← (Y, X) float32, dim_names=["y", "x"]
     ├── variance/                                ← (Y, X) float64
     ├── mask/                                    ← (Y, X) packed wide-int with CF flag attrs
-    ├── lsst_json/                               ← 1-D uint8, the LSST archive tree
+    ├── tadpl_json/                              ← 1-D uint8, the tadpl archive tree
     ├── psf/                                     ← (PSF parameters as one or more arrays)
-    └── lsst/opaque_metadata/fits/primary/       ← (N, 80) uint8 (when read from a FITS file)
+    └── tadpl/opaque_metadata/fits/primary/      ← (N, 80) uint8 (when read from a FITS file)
 
-The ``lsst_json`` tree carries the projection, PSF type, detector reference, observation summary stats, photometric scaling, aperture-correction map, and any background fields.
+The ``tadpl_json`` tree carries the projection, PSF type, detector reference, observation summary stats, photometric scaling, aperture-correction map, and any background fields.
 For the WCS specifically, the projection's ``pixel_to_sky`` mapping is decomposed into a chain of Frames and Mappings (including any ``PolyMap`` for SIP distortion); reading is byte-exact.
 
 ``lsst.images.cells.CellCoadd``
@@ -100,16 +100,16 @@ For the WCS specifically, the projection's ``pixel_to_sky`` mapping is decompose
 A coadd composed of a regular grid of cells, each with its own PSF::
 
     coadd.zarr/
-    ├── zarr.json                                ← lsst.archive_class="CellCoadd",
-    │                                              lsst.cell_grid={bbox, cell_shape},
+    ├── zarr.json                                ← tadpl.archive_class="CellCoadd",
+    │                                              tadpl.cell_grid={bbox, cell_shape},
     │                                              ome.multiscales pointing at /image
     ├── image/                                   ← (Y, X) float32, chunks = cell_shape
     ├── variance/                                ← (Y, X) float64, chunks = cell_shape
     ├── mask/                                    ← (Y, X) packed wide-int, chunks = cell_shape
     ├── psf/                                     ← (Cy, Cx, Py, Px) float32,
     │                                              chunks=(1, 1, Py, Px) — one chunk per cell
-    ├── lsst_json/
-    └── lsst/opaque_metadata/fits/primary/
+    ├── tadpl_json/
+    └── tadpl/opaque_metadata/fits/primary/
 
 The ``image`` / ``variance`` / ``mask`` chunks are aligned to the cell grid so reading a single cell is one chunk per array.
 The ``psf`` array's chunking is per-cell so a single-cell PSF read is also one chunk.
@@ -120,32 +120,32 @@ The ``psf`` array's chunking is per-cell so a single-cell PSF read is also one c
 A 3-channel display image::
 
     color.zarr/
-    ├── zarr.json                                ← lsst.archive_class="ColorImage"
+    ├── zarr.json                                ← tadpl.archive_class="ColorImage"
     │                                              (no root-level ome.multiscales)
     ├── red/                                     ← (Y, X) uint8, dim_names=["y", "x"]
     ├── green/                                   ← (Y, X) uint8
     ├── blue/                                    ← (Y, X) uint8
-    └── lsst_json/
+    └── tadpl_json/
 
 Channels are flat top-level arrays rather than a stacked ``(3, Y, X)`` array, so xarray sees them as three independent 2-D variables and there is no byte duplication for the OME view.
 
 WCS handling
 ------------
 
-The full WCS — including SIP polynomials and any other ``PolyMap``-based distortion — round-trips through the JSON tree at ``lsst_json`` as a chain of `~tadpl.FrameSet` / Mapping models.
+The full WCS — including SIP polynomials and any other ``PolyMap``-based distortion — round-trips through the JSON tree at ``tadpl_json`` as a chain of `~tadpl.FrameSet` / Mapping models.
 The layout layer also asks AST's `linearapprox <https://starlink-pyast.readthedocs.io/en/latest/Mapping.html#starlink.Ast.Mapping.linearapprox>`_ for an affine approximation over the image footprint at one-pixel accuracy.
 If AST returns one, the OME ``coordinateTransformations`` block on the root multiscale is populated with the resulting ``[scale, affine]`` pair.
-If AST cannot fit a linear approximation within tolerance, the block is dropped and ``lsst.wcs_simplified_dropped: true`` is set on the root attrs.
+If AST cannot fit a linear approximation within tolerance, the block is dropped and ``tadpl.wcs_simplified_dropped: true`` is set on the root attrs.
 The OME block is always informational — readers reconstruct the projection from the JSON tree, never from the OME block.
 
 Tooling that can read these files
 ---------------------------------
 
-The standards-aligned root layout means tools that don't know about LSST can still open the file in some useful capacity:
+The standards-aligned root layout means tools that don't know about tadpl can still open the file in some useful capacity:
 
 `xarray <https://docs.xarray.dev>`_
     ``xr.open_zarr(path)`` returns a ``Dataset`` with one ``DataArray`` per zarr array sharing ``(y, x)`` dimensions, CF flag attributes on the mask variable, and any per-array ``units`` / ``long_name``.
-    The Pydantic JSON tree at ``/lsst_json`` shows up as a 1-D ``uint8`` variable; xarray ignores it for analysis, you decode it manually if you need the LSST metadata.
+    The Pydantic JSON tree at ``/tadpl_json`` shows up as a 1-D ``uint8`` variable; xarray ignores it for analysis, you decode it manually if you need the tadpl metadata.
 
 `napari-ome-zarr <https://github.com/ome/napari-ome-zarr>`_ and `ome-zarr-py <https://ome-zarr.readthedocs.io>`_
     Browse and visualize the science image through the OME-NGFF multiscales block.
@@ -171,7 +171,7 @@ The standards-aligned root layout means tools that don't know about LSST can sti
 Round-trip with FITS
 --------------------
 
-When an object that originated from a FITS read carries a `~tadpl.fits.FitsOpaqueMetadata`, the primary-HDU header is preserved at ``/lsst/opaque_metadata/fits/primary`` as a 2-D ``(N, 80)`` byte array.
+When an object that originated from a FITS read carries a `~tadpl.fits.FitsOpaqueMetadata`, the primary-HDU header is preserved at ``/tadpl/opaque_metadata/fits/primary`` as a 2-D ``(N, 80)`` byte array.
 Reading the zarr back attaches an equivalent ``FitsOpaqueMetadata`` to the deserialized object so a subsequent FITS write reproduces the original cards.
 This means an ``LSSTCam`` raw read in via FITS, written to zarr, read back, and written again to FITS will round-trip the full primary header — including ``COMMENT``, ``HISTORY``, ``HIERARCH``, and ``CONTINUE`` cards — byte-for-byte.
 

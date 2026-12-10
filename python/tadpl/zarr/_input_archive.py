@@ -40,7 +40,7 @@ from ..serialization import (
 )
 from ..serialization._backends import _is_binary_stream
 from ..serialization._common import _ARCHIVE_READ_CONTEXT, _check_format_version
-from ._common import LSST_VERSION, ZarrPointerModel
+from ._common import TADPL_VERSION, ZarrPointerModel
 from ._layout import deserialize_fits_opaque_metadata
 from ._model import _ON_DISK_VERSION_KEY, ZarrArray, ZarrDocument
 from ._store import open_store_for_read
@@ -49,15 +49,15 @@ from ._store import open_store_for_read
 def _read_format_version(attrs: dict[str, Any], source: str) -> int:
     """Return the container layout version stamped in the root attributes.
 
-    `ZarrOutputArchive` writes ``lsst.version`` alongside the rest of the
-    ``lsst`` namespace, so a store carrying that namespace without a version
+    `ZarrOutputArchive` writes ``tadpl.version`` alongside the rest of the
+    ``tadpl`` namespace, so a store carrying that namespace without a version
     is a damaged archive rather than an old one, and a guessed version would
     guess at the layout.
 
     Parameters
     ----------
     attrs
-        The root group's ``lsst`` attribute namespace.
+        The root group's ``tadpl`` attribute namespace.
     source
         Description of the archive the attributes came from, used in the
         error message.
@@ -69,7 +69,7 @@ def _read_format_version(attrs: dict[str, Any], source: str) -> int:
     """
     version = attrs.get(_ON_DISK_VERSION_KEY)
     if version is None:
-        raise ArchiveReadError(f"{source} has lsst zarr attributes but no lsst.version attribute.")
+        raise ArchiveReadError(f"{source} has tadpl zarr attributes but no tadpl.version attribute.")
     return int(version)
 
 
@@ -112,7 +112,7 @@ class ZarrInputArchive(InputArchive[ZarrPointerModel]):
     def get_basic_info(cls, path: ResourcePathExpression) -> ArchiveInfo:
         """Return the schema URL and container version from the root group.
 
-        Reads only the root group's ``lsst`` attributes (``data_model``
+        Reads only the root group's ``tadpl`` attributes (``data_model``
         and ``version``); building the lazy IR does not fetch pixel data.
 
         Parameters
@@ -122,10 +122,10 @@ class ZarrInputArchive(InputArchive[ZarrPointerModel]):
         """
         with open_store_for_read(path) as store:
             doc = ZarrDocument.from_zarr(store)
-        attrs = doc.root.attributes.lsst
+        attrs = doc.root.attributes.tadpl
         schema_url = attrs.get("data_model")
         if not schema_url:
-            raise ArchiveReadError(f"{path!r} is not a tadpl zarr archive (no lsst.data_model attribute).")
+            raise ArchiveReadError(f"{path!r} is not a tadpl zarr archive (no tadpl.data_model attribute).")
         # data_model was found, so this is one of our archives and carries the
         # layout stamp its writer emits alongside it.
         return ArchiveInfo.from_schema_url(
@@ -174,10 +174,10 @@ class ZarrInputArchive(InputArchive[ZarrPointerModel]):
     @property
     def info(self) -> ArchiveInfo:
         """Schema/format info read from the open document's root attributes."""
-        attrs = self._document.root.attributes.lsst
+        attrs = self._document.root.attributes.tadpl
         schema_url = attrs.get("data_model")
         if not schema_url:
-            raise ArchiveReadError("This is not a tadpl zarr archive (no lsst.data_model attribute).")
+            raise ArchiveReadError("This is not a tadpl zarr archive (no tadpl.data_model attribute).")
         return ArchiveInfo.from_schema_url(
             schema_url, format_version=_read_format_version(attrs, "This archive")
         )
@@ -187,34 +187,34 @@ class ZarrInputArchive(InputArchive[ZarrPointerModel]):
         return self._document
 
     def get_tree[T: ArchiveTree](self, model_type: type[T]) -> T:
-        """Read and validate the main Pydantic tree at ``/lsst_json``.
+        """Read and validate the main Pydantic tree at ``/tadpl_json``.
 
         Parameters
         ----------
         model_type
-            Pydantic tree class to validate the ``/lsst_json`` bytes
+            Pydantic tree class to validate the ``/tadpl_json`` bytes
             against.
         """
         try:
-            node = self._document.root.get("/lsst_json")
+            node = self._document.root.get("/tadpl_json")
         except KeyError:
             raise ArchiveReadError(
-                "File has no /lsst_json array; this is not an LSST zarr archive."
+                "File has no /tadpl_json array; this is not a tadpl zarr archive."
             ) from None
         if not isinstance(node, ZarrArray):
-            raise ArchiveReadError("/lsst_json must be a zarr array, not a group.")
+            raise ArchiveReadError("/tadpl_json must be a zarr array, not a group.")
         json_bytes = bytes(node.read())
         return model_type.model_validate_json(json_bytes.decode("utf-8"), context=_ARCHIVE_READ_CONTEXT)
 
     def _validate_root_attributes(self) -> None:
-        attrs = self._document.root.attributes.lsst
+        attrs = self._document.root.attributes.tadpl
         if "archive_class" not in attrs:
-            raise ArchiveReadError("File is not an LSST zarr archive (missing lsst.archive_class).")
-        # lsst.version is the container (file-format) layout version, required
-        # of every store carrying the lsst namespace. lsst.data_model is
+            raise ArchiveReadError("File is not a tadpl zarr archive (missing tadpl.archive_class).")
+        # tadpl.version is the container (file-format) layout version, required
+        # of every store carrying the tadpl namespace. tadpl.data_model is
         # informational only — the JSON tree's schema_version /
         # min_read_version drive data-model checks.
-        _check_format_version("zarr", _read_format_version(attrs, "This archive"), LSST_VERSION)
+        _check_format_version("zarr", _read_format_version(attrs, "This archive"), TADPL_VERSION)
 
     def deserialize_pointer[U: ArchiveTree, V](
         self,

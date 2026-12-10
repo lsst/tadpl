@@ -35,10 +35,10 @@ A `~tadpl.MaskedImage` archive contains:
 
 - ``image``, ``variance``, ``mask`` arrays at the root, shaped
   ``(Y, X)`` with shared chunk sizes.
-- ``lsst_json`` — 1-D ``uint8`` zarr array containing UTF-8 JSON of
+- ``tadpl_json`` — 1-D ``uint8`` zarr array containing UTF-8 JSON of
   the Pydantic archive tree (the round-trip authority). The same name
   convention is used by the FITS backend's ``JSON`` HDU and the NDF
-  backend's ``/MORE/LSST/JSON`` path. WCS information (including
+  backend's ``/MORE/TADPL/JSON`` path. WCS information (including
   full SIP / PolyMap distortion coefficients) lives inside this JSON
   as part of the projection sub-tree.
 
@@ -58,12 +58,12 @@ WCS handling
 ------------
 
 The full WCS (frames, mappings, polynomial distortions) round-trips
-through the JSON tree at ``lsst_json``. The layout layer also emits
+through the JSON tree at ``tadpl_json``. The layout layer also emits
 an OME-NGFF v0.5 affine ``coordinateTransformations`` block on the
 root group as a discoverability aid for OME tooling. Before emitting,
 residuals are sampled on an 11×11 grid; if the worst pixel-equivalent
 error exceeds 1.0 pixel, the affine block is dropped and
-``lsst.wcs_simplified_dropped: true`` is recorded with the observed
+``tadpl.wcs_simplified_dropped: true`` is recorded with the observed
 maximum. The OME block is informational only — readers always
 reconstruct the projection from the JSON tree.
 
@@ -79,8 +79,8 @@ Cloud-friendly defaults
   ``CellCoadd``'s ``psf``) are sharded by default to keep object
   counts on S3 / GCS low. The shard size is chosen by a byte-budget
   rule (~16 MiB by default; tunable via the
-  ``LSST_IMAGES_ZARR_TARGET_SHARD_BYTES`` environment variable).
-  Tiny single-chunk arrays (``lsst_json``, ``wcs_ast``, FITS
+  ``TADPL_ZARR_TARGET_SHARD_BYTES`` environment variable).
+  Tiny single-chunk arrays (``tadpl_json``, ``wcs_ast``, FITS
   opaque-metadata blocks) stay unsharded.
 - Subset reads via ``slices=`` to
   `~tadpl.serialization.InputArchive.get_array` exploit zarr's
@@ -96,7 +96,7 @@ Round-trip with FITS
 
 When an object that originated from a FITS read carries a
 `~tadpl.fits.FitsOpaqueMetadata`, the primary-HDU header is
-preserved at ``/lsst/opaque_metadata/fits/primary``. Reading the
+preserved at ``/tadpl/opaque_metadata/fits/primary``. Reading the
 zarr back attaches an equivalent ``FitsOpaqueMetadata`` to the
 deserialized object so a subsequent FITS write reproduces the
 original cards.

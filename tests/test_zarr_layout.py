@@ -163,15 +163,15 @@ def test_high_distortion_drops_block() -> None:
 
 @skip_no_zarr
 def test_sub_group_with_image_gets_lsst_and_ome_attrs() -> None:
-    """`decorate_sub_archives` walks the IR and adds OME / lsst attrs."""
+    """`decorate_sub_archives` walks the IR and adds OME / tadpl attrs."""
     doc = ZarrDocument(root=ZarrGroup())
-    doc.root.attributes.lsst["archive_class"] = "ColorImage"
+    doc.root.attributes.tadpl["archive_class"] = "ColorImage"
     red = doc.root.ensure_group("/red")
     red.arrays["image"] = ZarrArray(data=np.ones((4, 5), dtype="float32"))
 
     decorate_sub_archives(doc)
 
-    assert red.attributes.lsst["archive_class"] == "Image"
+    assert red.attributes.tadpl["archive_class"] == "Image"
     assert "multiscales" in red.attributes.ome
     assert red.attributes.ome["multiscales"][0]["datasets"][0]["path"] == "image"
 
@@ -180,14 +180,14 @@ def test_sub_group_with_image_gets_lsst_and_ome_attrs() -> None:
 def test_root_archive_class_is_unchanged() -> None:
     """`decorate_sub_archives` leaves the root archive class alone."""
     doc = ZarrDocument(root=ZarrGroup())
-    doc.root.attributes.lsst["archive_class"] = "ColorImage"
+    doc.root.attributes.tadpl["archive_class"] = "ColorImage"
     red = doc.root.ensure_group("/red")
     red.arrays["image"] = ZarrArray(data=np.ones((4, 5), dtype="float32"))
 
     decorate_sub_archives(doc)
 
     # Root keeps ColorImage; only sub-groups are decorated.
-    assert doc.root.attributes.lsst["archive_class"] == "ColorImage"
+    assert doc.root.attributes.tadpl["archive_class"] == "ColorImage"
 
 
 @skip_no_zarr

@@ -46,10 +46,10 @@ import zarr
 from zarr.abc.store import Store
 from zarr.codecs import BloscCodec, BytesCodec
 
-from ._common import LSST_NS, LSST_VERSION, OME_NS, OME_VERSION, ZarrCompressionOptions
+from ._common import OME_NS, OME_VERSION, TADPL_NS, TADPL_VERSION, ZarrCompressionOptions
 
 _ON_DISK_VERSION_KEY = "__version_remembered_at_load__"
-"""Key `ZarrAttributes.load` stashes the on-disk ``lsst.version`` under.
+"""Key `ZarrAttributes.load` stashes the on-disk ``tadpl.version`` under.
 
 The private prefix keeps `ZarrAttributes.dump` from writing it back out, so
 a tree read and rewritten is stamped with the version this release writes
@@ -63,7 +63,7 @@ class ZarrAttributes:
 
     Three namespaces:
 
-    - ``lsst`` — LSST extensions (always emitted with a ``version`` key).
+    - ``tadpl`` — tadpl extensions (always emitted with a ``version`` key).
     - ``ome`` — OME-NGFF (emitted only when non-empty).
     - ``extra`` — flat top-level keys for CF / xarray conventions
       (``_ARRAY_DIMENSIONS``, ``flag_masks``, ``flag_meanings``,
@@ -72,16 +72,17 @@ class ZarrAttributes:
       see them without unwrapping a namespace.
     """
 
-    lsst: dict[str, Any] = field(default_factory=dict)
+    tadpl: dict[str, Any] = field(default_factory=dict)
     ome: dict[str, Any] = field(default_factory=dict)
     extra: dict[str, Any] = field(default_factory=dict)
 
     def dump(self) -> dict[str, Any]:
         """Return the raw mapping zarr-python writes to ``zarr.json``."""
         out: dict[str, Any] = dict(self.extra)
-        # lsst is always present so readers can dispatch on lsst.archive_class.
-        public_lsst = {k: v for k, v in self.lsst.items() if not k.startswith("__")}
-        out[LSST_NS] = {"version": LSST_VERSION, **public_lsst}
+        # tadpl is always present so readers can dispatch on
+        # tadpl.archive_class.
+        public_tadpl = {k: v for k, v in self.tadpl.items() if not k.startswith("__")}
+        out[TADPL_NS] = {"version": TADPL_VERSION, **public_tadpl}
         if self.ome:
             out[OME_NS] = {"version": OME_VERSION, **self.ome}
         return out
@@ -95,16 +96,16 @@ class ZarrAttributes:
         raw
             Raw ``zarr.json`` attributes mapping to split into namespaces.
         """
-        lsst = dict(raw.get(LSST_NS, {}))
-        version = lsst.pop("version", None)
+        tadpl_attrs = dict(raw.get(TADPL_NS, {}))
+        version = tadpl_attrs.pop("version", None)
         if version is not None:
             # Stash the on-disk version under a private sentinel so the input
             # archive can validate without going back to the raw store.
-            lsst[_ON_DISK_VERSION_KEY] = version
+            tadpl_attrs[_ON_DISK_VERSION_KEY] = version
         ome = dict(raw.get(OME_NS, {}))
         ome.pop("version", None)
-        extra = {k: v for k, v in raw.items() if k not in (LSST_NS, OME_NS)}
-        return cls(lsst=lsst, ome=ome, extra=extra)
+        extra = {k: v for k, v in raw.items() if k not in (TADPL_NS, OME_NS)}
+        return cls(tadpl=tadpl_attrs, ome=ome, extra=extra)
 
 
 @dataclass
@@ -405,7 +406,7 @@ class CfFlagAttributes:
     """CF-conventions flag metadata for a 2-D packed mask array.
 
     Emits ``flag_masks`` (list of bit values), ``flag_meanings``
-    (single space-separated string per CF), and the LSST extension
+    (single space-separated string per CF), and the tadpl extension
     ``flag_descriptions`` (list of human-readable strings parallel to
     ``flag_meanings``).
     """

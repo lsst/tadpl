@@ -14,10 +14,10 @@ from __future__ import annotations
 __all__ = (
     "DEFAULT_CHUNK_AXIS_LIMIT",
     "DEFAULT_TARGET_SHARD_BYTES",
-    "LSST_NS",
-    "LSST_VERSION",
     "OME_NS",
     "OME_VERSION",
+    "TADPL_NS",
+    "TADPL_VERSION",
     "ZarrCompressionOptions",
     "ZarrPointerModel",
     "archive_path_to_zarr_path",
@@ -31,8 +31,8 @@ from typing import ClassVar, Self
 import numpy as np
 import pydantic
 
-LSST_NS = "lsst"
-"""Top-level zarr-attributes namespace key for LSST extensions."""
+TADPL_NS = "tadpl"
+"""Top-level zarr-attributes namespace key for tadpl extensions."""
 
 OME_NS = "ome"
 """Top-level zarr-attributes namespace key for OME-NGFF metadata."""
@@ -40,15 +40,15 @@ OME_NS = "ome"
 OME_VERSION = "0.5"
 """OME-Zarr / NGFF version this backend writes."""
 
-LSST_VERSION = 1
+TADPL_VERSION = 1
 """Container (file-format) version this backend writes, emitted as the
-``lsst.version`` root-group attribute.
+``tadpl.version`` root-group attribute.
 
 Bumps when the zarr group and attribute layout changes, independent of any
 data-model ``SCHEMA_VERSION``. Readers refuse a newer on-disk container
 version than they understand (see
 :func:`tadpl.serialization._common._check_format_version`), and refuse
-a store that carries the ``lsst`` namespace without one at all. See
+a store that carries the ``tadpl`` namespace without one at all. See
 :ref:`tadpl-schema-versioning`.
 """
 
@@ -63,24 +63,24 @@ trade some compression ratio for cutout-friendly partial reads.
 
 
 def _read_target_shard_bytes() -> int:
-    """Read ``LSST_IMAGES_ZARR_TARGET_SHARD_BYTES`` or return the default.
+    """Read ``TADPL_ZARR_TARGET_SHARD_BYTES`` or return the default.
 
     Parsed as a base-10 integer. A non-integer value raises ``ValueError``
     at import time — silent typos are worse than loud failure.
     """
-    raw = os.environ.get("LSST_IMAGES_ZARR_TARGET_SHARD_BYTES")
+    raw = os.environ.get("TADPL_ZARR_TARGET_SHARD_BYTES")
     if raw is None:
         return 16 * 1024 * 1024
     try:
         return int(raw)
     except ValueError as exc:
-        raise ValueError(f"LSST_IMAGES_ZARR_TARGET_SHARD_BYTES={raw!r} is not a base-10 integer.") from exc
+        raise ValueError(f"TADPL_ZARR_TARGET_SHARD_BYTES={raw!r} is not a base-10 integer.") from exc
 
 
 DEFAULT_TARGET_SHARD_BYTES: int = _read_target_shard_bytes()
 """Target uncompressed byte size for an auto-derived shard.
 
-Read from ``LSST_IMAGES_ZARR_TARGET_SHARD_BYTES`` once at import time;
+Read from ``TADPL_ZARR_TARGET_SHARD_BYTES`` once at import time;
 defaults to 16 MiB. Used by `tadpl.zarr._layout.default_shards` to
 decide how many chunks to combine into a shard.
 """
@@ -92,11 +92,11 @@ class ZarrPointerModel(pydantic.BaseModel):
     Used by `ZarrOutputArchive` / `ZarrInputArchive` to point to
     sub-trees that have been hoisted out of the main JSON tree into
     separate zarr arrays. The path is interpreted relative to the
-    archive root, e.g. ``"/lsst/psf/lsst_json"``.
+    archive root, e.g. ``"/psf/tadpl_json"``.
     """
 
     path: str
-    """Absolute zarr path (e.g. ``/lsst/psf/lsst_json``)."""
+    """Absolute zarr path (e.g. ``/psf/tadpl_json``)."""
 
 
 @dataclass(frozen=True)
@@ -142,7 +142,7 @@ def archive_path_to_zarr_path(archive_path: str) -> str:
     """Translate a serialization archive path to its zarr path.
 
     The empty archive path maps to the root-level JSON tree at
-    ``/lsst_json``. Non-empty archive paths are kept verbatim (with a
+    ``/tadpl_json``. Non-empty archive paths are kept verbatim (with a
     leading slash). The v1 design's JSON-pointer mapping table is
     intentionally absent: arrays land where their archive name says
     they do.
@@ -151,10 +151,10 @@ def archive_path_to_zarr_path(archive_path: str) -> str:
     ----------
     archive_path
         Serialization archive path; the empty string maps to
-        ``/lsst_json``.
+        ``/tadpl_json``.
     """
     if not archive_path:
-        return "/lsst_json"
+        return "/tadpl_json"
     stripped = archive_path.strip("/")
     return f"/{stripped}"
 

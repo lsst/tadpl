@@ -17,7 +17,7 @@ import pytest
 try:
     import zarr
 
-    from tadpl.zarr._common import LSST_NS, LSST_VERSION, OME_NS, OME_VERSION
+    from tadpl.zarr._common import OME_NS, OME_VERSION, TADPL_NS, TADPL_VERSION
     from tadpl.zarr._model import (
         CfFlagAttributes,
         MaskPlaneEntry,
@@ -50,20 +50,20 @@ class _CountingStore(zarr.storage.MemoryStore if HAVE_ZARR else object):  # type
 
 @skip_no_zarr
 def test_dump_separates_namespaces() -> None:
-    """Verify `ZarrAttributes.dump` separates the lsst / ome / extra
+    """Verify `ZarrAttributes.dump` separates the tadpl / ome / extra
     namespaces.
     """
     attrs = ZarrAttributes()
-    attrs.lsst["archive_class"] = "MaskedImage"
+    attrs.tadpl["archive_class"] = "MaskedImage"
     attrs.ome["multiscales"] = [{"name": "image"}]
     attrs.extra["_ARRAY_DIMENSIONS"] = ["y", "x"]
     attrs.extra["units"] = "adu"
     dumped = attrs.dump()
-    assert dumped[LSST_NS]["archive_class"] == "MaskedImage"
-    assert dumped[LSST_NS]["version"] == LSST_VERSION
+    assert dumped[TADPL_NS]["archive_class"] == "MaskedImage"
+    assert dumped[TADPL_NS]["version"] == TADPL_VERSION
     assert dumped[OME_NS]["multiscales"] == [{"name": "image"}]
     assert dumped[OME_NS]["version"] == OME_VERSION
-    # CF / xarray attrs sit at the top level, not inside lsst: or ome:.
+    # CF / xarray attrs sit at the top level, not inside tadpl: or ome:.
     assert dumped["_ARRAY_DIMENSIONS"] == ["y", "x"]
     assert dumped["units"] == "adu"
 
@@ -71,11 +71,11 @@ def test_dump_separates_namespaces() -> None:
 @skip_no_zarr
 def test_load_preserves_unknown_keys() -> None:
     """Verify `ZarrAttributes` round-trips keys it does not recognize."""
-    # Forward compatibility: unknown lsst.* keys must survive a
+    # Forward compatibility: unknown tadpl.* keys must survive a
     # load -> dump round-trip.
     raw = {
-        LSST_NS: {
-            "version": LSST_VERSION,
+        TADPL_NS: {
+            "version": TADPL_VERSION,
             "archive_class": "Image",
             "future_thing": {"x": 1},
         },
@@ -85,7 +85,7 @@ def test_load_preserves_unknown_keys() -> None:
     }
     attrs = ZarrAttributes.load(raw)
     dumped = attrs.dump()
-    assert dumped[LSST_NS]["future_thing"] == {"x": 1}
+    assert dumped[TADPL_NS]["future_thing"] == {"x": 1}
     assert dumped["units"] == "adu"
 
 
@@ -144,8 +144,8 @@ def test_round_trip_through_memory_store() -> None:
     """Verify `ZarrDocument` round-trips through a memory store."""
     # Build a flat IR: image, variance, mask siblings at root.
     doc = ZarrDocument(root=ZarrGroup())
-    doc.root.attributes.lsst["archive_class"] = "MaskedImage"
-    doc.root.attributes.lsst["json"] = "lsst_json"
+    doc.root.attributes.tadpl["archive_class"] = "MaskedImage"
+    doc.root.attributes.tadpl["json"] = "tadpl_json"
 
     image = ZarrArray(data=np.ones((4, 4), dtype="float32"))
     image.attributes.extra["_ARRAY_DIMENSIONS"] = ["y", "x"]
@@ -158,7 +158,7 @@ def test_round_trip_through_memory_store() -> None:
     doc.root.arrays["mask"] = mask
 
     # Stub a 1-D uint8 'tree' array (JSON bytes).
-    doc.root.arrays["lsst_json"] = ZarrArray(data=np.frombuffer(b"{}", dtype=np.uint8))
+    doc.root.arrays["tadpl_json"] = ZarrArray(data=np.frombuffer(b"{}", dtype=np.uint8))
 
     store = zarr.storage.MemoryStore()
     doc.to_zarr(store)
@@ -167,7 +167,7 @@ def test_round_trip_through_memory_store() -> None:
     recovered = ZarrDocument.from_zarr(store)
     assert isinstance(recovered.root.arrays["image"].data, zarr.Array)
     assert isinstance(recovered.root.arrays["mask"].data, zarr.Array)
-    assert recovered.root.attributes.lsst["archive_class"] == "MaskedImage"
+    assert recovered.root.attributes.tadpl["archive_class"] == "MaskedImage"
     # CF flag attrs round-trip via the extra namespace.
     assert recovered.root.arrays["mask"].attributes.extra["flag_meanings"] == "BAD SAT"
     # xarray dims round-trip.

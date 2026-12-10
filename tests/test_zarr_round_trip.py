@@ -59,8 +59,8 @@ def test_image_round_trip_writes_shards() -> None:
             assert tuple(image_arr.chunks) == (256, 256)
             assert tuple(image_arr.shards) == (512, 512)
             # Single-chunk metadata arrays must NOT be sharded.
-            lsst_json_arr = root["lsst_json"]
-            assert lsst_json_arr.shards is None
+            tadpl_json_arr = root["tadpl_json"]
+            assert tadpl_json_arr.shards is None
         # Data round-trip is preserved.
         np.testing.assert_array_equal(roundtrip.result.array, original.array)
 

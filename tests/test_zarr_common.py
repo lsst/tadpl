@@ -20,10 +20,10 @@ import pytest
 
 try:
     from tadpl.zarr._common import (
-        LSST_NS,
-        LSST_VERSION,
         OME_NS,
         OME_VERSION,
+        TADPL_NS,
+        TADPL_VERSION,
         ZarrCompressionOptions,
         ZarrPointerModel,
         archive_path_to_zarr_path,
@@ -40,7 +40,7 @@ skip_no_zarr = pytest.mark.skipif(not HAVE_ZARR, reason="zarr is not installed")
 @skip_no_zarr
 def test_pointer_round_trips() -> None:
     """Verify ZarrPointerModel round-trips through JSON serialization."""
-    original = ZarrPointerModel(path="/lsst/psf/lsst_json")
+    original = ZarrPointerModel(path="/psf/tadpl_json")
     recovered = ZarrPointerModel.model_validate_json(original.model_dump_json())
     assert recovered == original
 
@@ -48,17 +48,17 @@ def test_pointer_round_trips() -> None:
 @skip_no_zarr
 def test_constants() -> None:
     """Verify the zarr namespace and version constants."""
-    assert LSST_NS == "lsst"
+    assert TADPL_NS == "tadpl"
     assert OME_NS == "ome"
     assert OME_VERSION == "0.5"
-    assert LSST_VERSION >= 1
+    assert TADPL_VERSION >= 1
 
 
 @skip_no_zarr
 def test_archive_path_translation() -> None:
     """Verify archive_path_to_zarr_path maps archive paths to zarr paths."""
     # Empty archive path -> the canonical root-level JSON tree.
-    assert archive_path_to_zarr_path("") == "/lsst_json"
+    assert archive_path_to_zarr_path("") == "/tadpl_json"
     # Non-empty archive paths are kept verbatim.
     assert archive_path_to_zarr_path("/image") == "/image"
     assert archive_path_to_zarr_path("image") == "/image"
@@ -101,9 +101,9 @@ def _import_in_subprocess(env_value: str | None) -> subprocess.CompletedProcess[
     from an environment variable at import time.
     """
     env = dict(os.environ)
-    env.pop("LSST_IMAGES_ZARR_TARGET_SHARD_BYTES", None)
+    env.pop("TADPL_ZARR_TARGET_SHARD_BYTES", None)
     if env_value is not None:
-        env["LSST_IMAGES_ZARR_TARGET_SHARD_BYTES"] = env_value
+        env["TADPL_ZARR_TARGET_SHARD_BYTES"] = env_value
     code = "from tadpl.zarr._common import DEFAULT_TARGET_SHARD_BYTES;print(DEFAULT_TARGET_SHARD_BYTES)"
     return subprocess.run(
         [sys.executable, "-c", code],
@@ -135,5 +135,5 @@ def test_garbage_value_fails_at_import() -> None:
     """Verify a non-integer env var value fails at import time."""
     result = _import_in_subprocess("not-a-number")
     assert result.returncode != 0
-    assert "LSST_IMAGES_ZARR_TARGET_SHARD_BYTES" in result.stderr
+    assert "TADPL_ZARR_TARGET_SHARD_BYTES" in result.stderr
     assert "is not a base-10 integer" in result.stderr

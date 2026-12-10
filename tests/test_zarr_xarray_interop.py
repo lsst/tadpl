@@ -132,7 +132,7 @@ def make_document() -> ZarrDocument:
     # 4-D PSF and the JSON blob have no explicit dimension names and
     # differing axis sizes (3 vs 128) — the colliding case.
     root.arrays["psf"] = ZarrArray(data=np.zeros((2, 3, 6, 6), dtype=np.float64))
-    root.arrays["lsst_json"] = ZarrArray(data=np.zeros((128,), dtype=np.uint8))
+    root.arrays["tadpl_json"] = ZarrArray(data=np.zeros((128,), dtype=np.uint8))
     return ZarrDocument(root=root)
 
 
@@ -142,7 +142,7 @@ def test_open_zarr_with_psf_and_json_blob() -> None:
     """A group with several non-``(y, x)`` arrays still opens in xarray.
 
     The ``CellCoadd`` layout puts the ``(y, x)`` ``image`` in the root
-    group alongside a 4-D ``psf`` and the 1-D ``lsst_json`` blob. Every
+    group alongside a 4-D ``psf`` and the 1-D ``tadpl_json`` blob. Every
     array a group writes must carry distinct dimension names; otherwise
     xarray collapses the unnamed ones onto a single anonymous dimension
     and rejects the group when their sizes differ.
@@ -153,10 +153,10 @@ def test_open_zarr_with_psf_and_json_blob() -> None:
             make_document().to_zarr(store)
         ds = xr.open_zarr(target, consolidated=False)
         assert ds["image"].dims == ("y", "x")
-        # psf / lsst_json each get their own distinct, non-anonymous
+        # psf / tadpl_json each get their own distinct, non-anonymous
         # dims rather than colliding on a single ``None`` dimension.
         assert None not in ds["psf"].dims
-        assert None not in ds["lsst_json"].dims
+        assert None not in ds["tadpl_json"].dims
         assert len(set(ds["psf"].dims)) == ds["psf"].ndim
         assert ds["psf"].shape == (2, 3, 6, 6)
 
@@ -166,7 +166,7 @@ def test_open_zarr_with_psf_and_json_blob() -> None:
 def test_uint16_schema_decodes_under_cf_rules() -> None:
     """A standalone CF-aware reader can decode plane membership.
 
-    Uses ``xarray.open_zarr`` to read the archive without any LSST
+    Uses ``xarray.open_zarr`` to read the archive without any tadpl
     code on the read side, then applies the standard CF flag-decoding
     rule ``(value & flag_masks[i]) != 0`` to recover the plane
     membership of every pixel. The recovered membership must match

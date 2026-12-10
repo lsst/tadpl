@@ -297,14 +297,14 @@ def _frame_set_apply(frame_set: Any, pixels: Any) -> Any:
 
 
 def decorate_sub_archives(document: ZarrDocument) -> None:
-    """Decorate sub-archive groups with ``lsst.archive_class`` and OME attrs.
+    """Decorate sub-archive groups with ``tadpl.archive_class`` and OME attrs.
 
     A sub-archive is any group below the root that contains an
-    ``image`` array. Decoration adds ``lsst.archive_class = "Image"``
+    ``image`` array. Decoration adds ``tadpl.archive_class = "Image"``
     and an ``ome.multiscales`` block pointing at the sub-archive's
     ``image`` array. Recursive: nested sub-archives are decorated too.
 
-    The root group is left alone — its ``lsst.archive_class`` is set
+    The root group is left alone — its ``tadpl.archive_class`` is set
     by ``add_tree`` based on the in-memory object's type.
 
     Parameters
@@ -320,9 +320,9 @@ def decorate_sub_archives(document: ZarrDocument) -> None:
 def _decorate_walk(group: Any) -> None:
     for sub in group.groups.values():
         if "image" in sub.arrays:
-            sub.attributes.lsst.setdefault("archive_class", "Image")
-            if "lsst_json" in sub.arrays:
-                sub.attributes.lsst.setdefault("json", "lsst_json")
+            sub.attributes.tadpl.setdefault("archive_class", "Image")
+            if "tadpl_json" in sub.arrays:
+                sub.attributes.tadpl.setdefault("json", "tadpl_json")
             if "multiscales" not in sub.attributes.ome:
                 multiscale = OmeMultiscale(
                     name="image",
@@ -337,8 +337,8 @@ def serialize_fits_opaque_metadata(document: ZarrDocument, opaque: FitsOpaqueMet
     """Stage a `FitsOpaqueMetadata` object into the IR.
 
     Stores the primary-HDU header as a 2-D ``(N, 80)`` ``uint8`` array
-    at ``/lsst/opaque_metadata/fits/primary`` — one row per FITS card,
-    one column per character — and sets ``lsst.opaque_metadata_format
+    at ``/tadpl/opaque_metadata/fits/primary`` — one row per FITS card,
+    one column per character — and sets ``tadpl.opaque_metadata_format
     = "fits"`` on the root group. The bytes are
     ``astropy.io.fits.Header.tostring()`` output verbatim (cards +
     ``END`` + padding to a 2880-byte block), so the round-trip is
@@ -364,12 +364,12 @@ def serialize_fits_opaque_metadata(document: ZarrDocument, opaque: FitsOpaqueMet
         )
     n_cards = len(text) // 80
     cards = np.ascontiguousarray(np.frombuffer(text.encode("ascii"), dtype=np.uint8).reshape(n_cards, 80))
-    parent = document.root.ensure_group("/lsst/opaque_metadata/fits")
+    parent = document.root.ensure_group("/tadpl/opaque_metadata/fits")
     # Single chunk: the header is always read whole.
     ir_array = ZarrArray(data=cards, chunks=cards.shape)
     ir_array.attributes.extra["_ARRAY_DIMENSIONS"] = ["card", "char"]
     parent.arrays["primary"] = ir_array
-    document.root.attributes.lsst["opaque_metadata_format"] = "fits"
+    document.root.attributes.tadpl["opaque_metadata_format"] = "fits"
 
 
 def deserialize_fits_opaque_metadata(document: ZarrDocument) -> FitsOpaqueMetadata | None:
@@ -386,10 +386,10 @@ def deserialize_fits_opaque_metadata(document: ZarrDocument) -> FitsOpaqueMetada
     document
         IR document to recover the FITS opaque metadata from.
     """
-    if document.root.attributes.lsst.get("opaque_metadata_format") != "fits":
+    if document.root.attributes.tadpl.get("opaque_metadata_format") != "fits":
         return None
     try:
-        node = document.root.get("/lsst/opaque_metadata/fits/primary")
+        node = document.root.get("/tadpl/opaque_metadata/fits/primary")
     except KeyError:
         return None
     if not isinstance(node, ZarrArray):

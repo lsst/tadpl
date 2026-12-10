@@ -58,12 +58,12 @@ def test_serialize_pointer_writes_json_subtree() -> None:
     archive = ZarrOutputArchive()
     pointer = archive.serialize_pointer("psf", lambda nested: _Sub(label="psf"), key=12345)
     assert isinstance(pointer, ZarrPointerModel)
-    assert pointer.path == "/psf/lsst_json"
+    assert pointer.path == "/psf/tadpl_json"
     # Cached on second call.
     again = archive.serialize_pointer("psf", lambda nested: _Sub(label="psf"), key=12345)
     assert again == pointer
     # IR holds the JSON bytes as a 1-D uint8 array.
-    node = archive.document.root.get("/psf/lsst_json")
+    node = archive.document.root.get("/psf/tadpl_json")
     assert str(node.dtype) == "uint8"
 
 
@@ -208,7 +208,7 @@ def test_options_name_borrows_chunk_override() -> None:
 @skip_no_zarr
 def test_add_table_creates_one_array_per_column() -> None:
     """Verify add_table writes one zarr array per column under
-    /lsst/tables.
+    /tadpl/tables.
     """
     archive = ZarrOutputArchive()
     original = astropy.table.Table(
@@ -221,10 +221,10 @@ def test_add_table_creates_one_array_per_column() -> None:
     model = archive.add_table(original, name="cat")
     assert len(model.columns) == 2
     sources = {c.name: c.data.source for c in model.columns}
-    assert sources["x"] == "zarr:/lsst/tables/cat/x"
-    assert sources["y"] == "zarr:/lsst/tables/cat/y"
+    assert sources["x"] == "zarr:/tadpl/tables/cat/x"
+    assert sources["y"] == "zarr:/tadpl/tables/cat/y"
     # Each column is its own zarr array under the parent group.
-    x_node = archive.document.root.get("/lsst/tables/cat/x")
+    x_node = archive.document.root.get("/tadpl/tables/cat/x")
     assert x_node.shape == (4,)
 
 
@@ -252,10 +252,10 @@ def test_add_structured_array_writes_column_arrays_with_units() -> None:
     assert col_y.unit is None
     assert not col_x.description
     assert col_y.description == "the y values"
-    assert col_x.data.source == "zarr:/lsst/tables/rec/x"
-    assert col_y.data.source == "zarr:/lsst/tables/rec/y"
-    np.testing.assert_array_equal(archive.document.root.get("/lsst/tables/rec/x").data, rec["x"])
-    np.testing.assert_array_equal(archive.document.root.get("/lsst/tables/rec/y").data, rec["y"])
+    assert col_x.data.source == "zarr:/tadpl/tables/rec/x"
+    assert col_y.data.source == "zarr:/tadpl/tables/rec/y"
+    np.testing.assert_array_equal(archive.document.root.get("/tadpl/tables/rec/x").data, rec["x"])
+    np.testing.assert_array_equal(archive.document.root.get("/tadpl/tables/rec/y").data, rec["y"])
 
 
 @skip_no_zarr
@@ -268,9 +268,9 @@ def test_add_structured_array_supports_nested_table_name() -> None:
     assert len(model.columns) == 1
     column = model.columns[0]
     assert isinstance(column.data, ArrayReferenceModel)
-    assert column.data.source == "zarr:/lsst/tables/psf/piff/interp/solution/solution"
+    assert column.data.source == "zarr:/tadpl/tables/psf/piff/interp/solution/solution"
     assert column.data.shape == [4]
-    node = archive.document.root.get("/lsst/tables/psf/piff/interp/solution/solution")
+    node = archive.document.root.get("/tadpl/tables/psf/piff/interp/solution/solution")
     np.testing.assert_array_equal(node.data, rec["solution"])
 
 
@@ -297,22 +297,22 @@ def test_write_image_to_local_directory(tmp_path: Path) -> None:
         doc = ZarrDocument.from_zarr(store)
         # Top-level image and tree are present.
         assert "image" in doc.root.arrays
-        assert "lsst_json" in doc.root.arrays
+        assert "tadpl_json" in doc.root.arrays
         assert doc.root.arrays["image"].shape == (4, 5)
-        # LSST root attrs.
-        lsst_attrs = doc.root.attributes.lsst
-        assert lsst_attrs["archive_class"] == "Image"
-        assert lsst_attrs["json"] == "lsst_json"
+        # tadpl root attrs.
+        tadpl_attrs = doc.root.attributes.tadpl
+        assert tadpl_attrs["archive_class"] == "Image"
+        assert tadpl_attrs["json"] == "tadpl_json"
         # OME multiscales points at /image; no projection means
         # the unit scale is emitted.
         ome = doc.root.attributes.ome
         assert "multiscales" in ome
         assert ome["multiscales"][0]["datasets"][0]["path"] == "image"
-        # Data-model schema URL on the lsst namespace; the container
-        # (file-format) version travels as lsst.version (stashed
+        # Data-model schema URL on the tadpl namespace; the container
+        # (file-format) version travels as tadpl.version (stashed
         # under a private sentinel by ZarrAttributes.load).
-        assert lsst_attrs["data_model"] == "https://images.lsst.io/schemas/image-1.0.0"
-        assert lsst_attrs["__version_remembered_at_load__"] == 1
+        assert tadpl_attrs["data_model"] == "https://images.lsst.io/schemas/image-1.0.0"
+        assert tadpl_attrs["__version_remembered_at_load__"] == 1
         assert "data_model" not in doc.root.attributes.extra
         assert "version" not in doc.root.attributes.extra
 
@@ -332,7 +332,7 @@ def test_masked_image_layout(tmp_path: Path) -> None:
     write(masked, target)
     with zarr.storage.LocalStore(target, read_only=True) as store:
         doc = ZarrDocument.from_zarr(store)
-    assert doc.root.attributes.lsst["archive_class"] == "MaskedImage"
+    assert doc.root.attributes.tadpl["archive_class"] == "MaskedImage"
     # image / variance / mask are sibling root arrays.
     assert "image" in doc.root.arrays
     assert "variance" in doc.root.arrays
@@ -361,7 +361,7 @@ def test_color_image_emits_per_channel_arrays(tmp_path: Path) -> None:
         doc = ZarrDocument.from_zarr(store)
         # Root: ColorImage, no ome.multiscales
         # (axes_for_archive_class returns () for ColorImage).
-        assert doc.root.attributes.lsst["archive_class"] == "ColorImage"
+        assert doc.root.attributes.tadpl["archive_class"] == "ColorImage"
         assert "multiscales" not in doc.root.attributes.ome
         # Each channel is a top-level 2-D array.
         for channel in ("red", "green", "blue"):
@@ -438,7 +438,7 @@ def test_small_psf_shard_caps_at_array_bounds() -> None:
 @skip_no_zarr
 def test_fits_opaque_metadata_persists(tmp_path: Path) -> None:
     """Verify FITS opaque metadata persists at
-    /lsst/opaque_metadata/fits/primary.
+    /tadpl/opaque_metadata/fits/primary.
     """
     image = Image(
         np.arange(20, dtype=np.float32).reshape(4, 5),
@@ -455,8 +455,8 @@ def test_fits_opaque_metadata_persists(tmp_path: Path) -> None:
     write(image, target)
     with zarr.storage.LocalStore(target, read_only=True) as store:
         doc = ZarrDocument.from_zarr(store)
-        assert doc.root.attributes.lsst.get("opaque_metadata_format") == "fits"
-        opaque_node = doc.root.get("/lsst/opaque_metadata/fits/primary")
+        assert doc.root.attributes.tadpl.get("opaque_metadata_format") == "fits"
+        opaque_node = doc.root.get("/tadpl/opaque_metadata/fits/primary")
         # ``(N, 80)`` byte array with explicit dim names.
         assert len(opaque_node.shape) == 2
         assert opaque_node.shape[1] == 80

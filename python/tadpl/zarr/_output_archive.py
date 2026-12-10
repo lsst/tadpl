@@ -144,8 +144,8 @@ class ZarrOutputArchive(OutputArchive[ZarrPointerModel]):
         parent = self.document.root.ensure_group(sub_zarr_path)
         # Single-chunk storage: the JSON tree is always read whole.
         tree_data = np.frombuffer(json_bytes, dtype=np.uint8)
-        parent.arrays["lsst_json"] = ZarrArray(data=tree_data, chunks=tree_data.shape)
-        pointer = ZarrPointerModel(path=f"{sub_zarr_path}/lsst_json")
+        parent.arrays["tadpl_json"] = ZarrArray(data=tree_data, chunks=tree_data.shape)
+        pointer = ZarrPointerModel(path=f"{sub_zarr_path}/tadpl_json")
         self._pointers[key] = pointer
         return pointer
 
@@ -330,7 +330,7 @@ class ZarrOutputArchive(OutputArchive[ZarrPointerModel]):
             raise ValueError("Anonymous tables are not supported in ZarrOutputArchive.")
         columns = TableColumnModel.from_table(table)
         archive_path = name if name.startswith("/") else f"/{name}"
-        table_zarr_path = f"/lsst/tables{archive_path}"
+        table_zarr_path = f"/tadpl/tables{archive_path}"
         parent = self.document.root.ensure_group(table_zarr_path)
         for c in columns:
             assert isinstance(c.data, ArrayReferenceModel)
@@ -352,7 +352,7 @@ class ZarrOutputArchive(OutputArchive[ZarrPointerModel]):
             raise ValueError("Anonymous structured arrays are not supported.")
         columns = TableColumnModel.from_record_dtype(array.dtype)
         archive_path = name if name.startswith("/") else f"/{name}"
-        table_zarr_path = f"/lsst/tables{archive_path}"
+        table_zarr_path = f"/tadpl/tables{archive_path}"
         parent = self.document.root.ensure_group(table_zarr_path)
         for c in columns:
             assert isinstance(c.data, ArrayReferenceModel)
@@ -369,8 +369,8 @@ class ZarrOutputArchive(OutputArchive[ZarrPointerModel]):
         """Finalize the IR: write JSON tree, WCS, and root attributes.
 
         Called once after the user's serializer has populated arrays
-        / sub-trees. Sets the ``lsst.*`` and ``ome.*`` blocks on the
-        root group, stages ``/lsst_json`` as 1-D ``uint8`` UTF-8 JSON,
+        / sub-trees. Sets the ``tadpl.*`` and ``ome.*`` blocks on the
+        root group, stages ``/tadpl_json`` as 1-D ``uint8`` UTF-8 JSON,
         and runs the affine residual validator if the archive carries
         a frame set.
 
@@ -379,32 +379,32 @@ class ZarrOutputArchive(OutputArchive[ZarrPointerModel]):
         tree
             The serialized archive tree to finalize and stage.
         """
-        # Stage the JSON tree at /lsst_json (single chunk — read whole).
-        # Name mirrors NDF's /MORE/LSST/JSON and FITS's "JSON" HDU.
+        # Stage the JSON tree at /tadpl_json (single chunk — read whole).
+        # Name mirrors NDF's /MORE/TADPL/JSON and FITS's "JSON" HDU.
         json_bytes = tree.model_dump_json().encode("utf-8")
         tree_data = np.frombuffer(json_bytes, dtype=np.uint8)
-        self.document.root.arrays["lsst_json"] = ZarrArray(data=tree_data, chunks=tree_data.shape)
+        self.document.root.arrays["tadpl_json"] = ZarrArray(data=tree_data, chunks=tree_data.shape)
 
         # Stage the AST WCS string at /wcs_ast when a frame set is registered.
         wcs_ast_path: str | None = None
         if self._frame_sets:
             wcs_ast_path = self._stage_wcs_ast(self._frame_sets[0][0])
 
-        # Root LSST attrs.
-        lsst = self.document.root.attributes.lsst
-        lsst["archive_class"] = self._archive_class
-        lsst["json"] = "lsst_json"
+        # Root tadpl attrs.
+        tadpl_attrs = self.document.root.attributes.tadpl
+        tadpl_attrs["archive_class"] = self._archive_class
+        tadpl_attrs["json"] = "tadpl_json"
         if wcs_ast_path is not None:
-            lsst["wcs_ast"] = wcs_ast_path
+            tadpl_attrs["wcs_ast"] = wcs_ast_path
         if "cell_grid" in self._archive_metadata:
-            lsst["cell_grid"] = self._archive_metadata["cell_grid"]
+            tadpl_attrs["cell_grid"] = self._archive_metadata["cell_grid"]
 
         # Canonical data-model schema URL, mirroring the FITS DATAMODL keyword
-        # and the NDF .MORE.LSST.DATA_MODEL component. Informational on read:
+        # and the NDF .MORE.TADPL.DATA_MODEL component. Informational on read:
         # the JSON tree's own schema_version / min_read_version drive
         # data-model compatibility. The container (file-format) version travels
-        # separately as the lsst.version attribute (see ZarrAttributes.dump).
-        lsst["data_model"] = tree.schema_url
+        # separately as the tadpl.version attribute (see ZarrAttributes.dump).
+        tadpl_attrs["data_model"] = tree.schema_url
 
         # OME multiscale block, gated by axes_for_archive_class.
         axes = axes_for_archive_class(self._archive_class)
@@ -424,7 +424,7 @@ class ZarrOutputArchive(OutputArchive[ZarrPointerModel]):
                     image_shape=image_shape,
                     max_residual_pixels=1.0,
                 )
-                lsst["wcs_simplified_dropped"] = check.dropped
+                tadpl_attrs["wcs_simplified_dropped"] = check.dropped
                 if not check.dropped:
                     ct = check.coordinate_transformations
             multiscale = OmeMultiscale(

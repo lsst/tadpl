@@ -31,7 +31,7 @@ try:
 
     from tadpl.serialization import ArrayReferenceModel, NumberType
     from tadpl.zarr import ZarrPointerModel, write
-    from tadpl.zarr._common import LSST_NS, LSST_VERSION
+    from tadpl.zarr._common import TADPL_NS, TADPL_VERSION
     from tadpl.zarr._input_archive import ZarrInputArchive
     from tadpl.zarr._model import ZarrArray, ZarrDocument
     from tadpl.zarr._output_archive import ZarrOutputArchive
@@ -80,19 +80,19 @@ def make_image() -> Image:
 
 
 def _strip_root_lsst_key(target: str, key: str) -> None:
-    """Delete one key from a written store's root ``lsst`` attributes.
+    """Delete one key from a written store's root ``tadpl`` attributes.
 
     Parameters
     ----------
     target
         Path of the zarr store to edit in place.
     key
-        Key to remove from the root group's ``lsst`` namespace.
+        Key to remove from the root group's ``tadpl`` namespace.
     """
     store = zarr.storage.LocalStore(target, read_only=False)
     root = zarr.open_group(store=store, zarr_format=3)
     attrs = dict(root.attrs)
-    attrs[LSST_NS] = {k: v for k, v in attrs[LSST_NS].items() if k != key}  # type: ignore[union-attr]
+    attrs[TADPL_NS] = {k: v for k, v in attrs[TADPL_NS].items() if k != key}  # type: ignore[union-attr]
     root.update_attributes(attrs)
 
 
@@ -109,12 +109,12 @@ def test_open_reads_tree(tmp_path: Path) -> None:
 
 @skip_no_zarr
 def test_missing_archive_class_raises(tmp_path: Path) -> None:
-    """Verify a zarr group without LSST attributes is rejected on open."""
+    """Verify a zarr group without tadpl attributes is rejected on open."""
     target = str(tmp_path / "bare.zarr")
     os.makedirs(target)
     store = zarr.storage.LocalStore(target, read_only=False)
-    zarr.create_group(store=store, zarr_format=3)  # no lsst attrs
-    with pytest.raises(ArchiveReadError, match="not an LSST zarr archive"):
+    zarr.create_group(store=store, zarr_format=3)  # no tadpl attrs
+    with pytest.raises(ArchiveReadError, match="not a tadpl zarr archive"):
         with ZarrInputArchive.open(target):
             pass
 
@@ -130,10 +130,10 @@ def test_future_version_refused(tmp_path: Path) -> None:
     root = zarr.create_group(store=store, zarr_format=3)
     root.update_attributes(
         {
-            LSST_NS: {
-                "version": LSST_VERSION + 1,
+            TADPL_NS: {
+                "version": TADPL_VERSION + 1,
                 "archive_class": "Image",
-                "json": "lsst_json",
+                "json": "tadpl_json",
             }
         }
     )
@@ -144,38 +144,38 @@ def test_future_version_refused(tmp_path: Path) -> None:
 
 @skip_no_zarr
 def test_write_emits_version_and_data_model(tmp_path: Path) -> None:
-    """Verify a freshly-written store carries lsst.version and data_model."""
+    """Verify a freshly-written store carries tadpl.version and data_model."""
     target = str(tmp_path / "out.zarr")
     write(make_image(), target)
     store = zarr.storage.LocalStore(target, read_only=False)
-    attrs = zarr.open_group(store=store, zarr_format=3).attrs[LSST_NS]
-    assert attrs["version"] == LSST_VERSION
+    attrs = zarr.open_group(store=store, zarr_format=3).attrs[TADPL_NS]
+    assert attrs["version"] == TADPL_VERSION
     assert attrs["data_model"] == "https://images.lsst.io/schemas/image-1.0.0"
 
 
 @skip_no_zarr
 def test_missing_version_refused(tmp_path: Path) -> None:
-    """Verify a store lacking lsst.version is rejected, not assumed to be v1.
+    """Verify a store lacking tadpl.version is rejected, not assumed to be v1.
 
-    `ZarrOutputArchive` stamps the version alongside the rest of the ``lsst``
+    `ZarrOutputArchive` stamps the version alongside the rest of the ``tadpl``
     namespace, so a store with the namespace and no version is damaged, and
     guessing 1 would guess at the layout.
     """
     target = str(tmp_path / "out.zarr")
     write(make_image(), target)
     _strip_root_lsst_key(target, "version")
-    with pytest.raises(ArchiveReadError, match="lsst.version"):
+    with pytest.raises(ArchiveReadError, match="tadpl.version"):
         with ZarrInputArchive.open(target):
             pass
 
 
 @skip_no_zarr
 def test_get_basic_info_fails_when_version_absent(tmp_path: Path) -> None:
-    """Verify the info-only read requires lsst.version as well."""
+    """Verify the info-only read requires tadpl.version as well."""
     target = str(tmp_path / "out.zarr")
     write(make_image(), target)
     _strip_root_lsst_key(target, "version")
-    with pytest.raises(ArchiveReadError, match="lsst.version"):
+    with pytest.raises(ArchiveReadError, match="tadpl.version"):
         ZarrInputArchive.get_basic_info(target)
 
 
@@ -190,11 +190,11 @@ def test_unstamped_tree_refused(tmp_path: Path) -> None:
     write(make_image(), target)
     store = zarr.storage.LocalStore(target, read_only=False)
     root = zarr.open_group(store=store, zarr_format=3)
-    tree = json.loads(bytes(root["lsst_json"][:]).decode("utf-8"))
+    tree = json.loads(bytes(root["tadpl_json"][:]).decode("utf-8"))
     del tree["schema_version"]
     data = np.frombuffer(json.dumps(tree).encode("utf-8"), dtype=np.uint8)
     array = root.create_array(
-        name="lsst_json", shape=data.shape, chunks=data.shape, dtype="uint8", overwrite=True
+        name="tadpl_json", shape=data.shape, chunks=data.shape, dtype="uint8", overwrite=True
     )
     array[:] = data
     # The writer consolidates root metadata, which still describes the array
@@ -207,7 +207,7 @@ def test_unstamped_tree_refused(tmp_path: Path) -> None:
 
 @skip_no_zarr
 def test_data_model_is_informational(tmp_path: Path) -> None:
-    """A bogus ``lsst.data_model`` does not block opening the file.
+    """A bogus ``tadpl.data_model`` does not block opening the file.
 
     It is informational only on read, mirroring FITS DATAMODL / NDF
     DATA_MODEL; the JSON tree's own version fields drive compatibility.
@@ -218,7 +218,7 @@ def test_data_model_is_informational(tmp_path: Path) -> None:
     store = zarr.storage.LocalStore(target, read_only=False)
     root = zarr.open_group(store=store, zarr_format=3)
     attrs = dict(root.attrs)
-    attrs[LSST_NS] = {**attrs[LSST_NS], "data_model": "not-a-real-schema-url"}  # type: ignore[dict-item]
+    attrs[TADPL_NS] = {**attrs[TADPL_NS], "data_model": "not-a-real-schema-url"}  # type: ignore[dict-item]
     root.update_attributes(attrs)
     with ZarrInputArchive.open(target) as archive:
         tree = archive.get_tree(ImageSerializationModel)
@@ -232,17 +232,17 @@ def test_subset_read_touches_only_intersecting_chunks() -> None:
     root = zarr.create_group(store=store, zarr_format=3)
     root.update_attributes(
         {
-            LSST_NS: {
-                "version": LSST_VERSION,
+            TADPL_NS: {
+                "version": TADPL_VERSION,
                 "archive_class": "Image",
-                "json": "lsst_json",
+                "json": "tadpl_json",
             }
         }
     )
     zarr_array = root.create_array(name="image", shape=(16, 16), chunks=(4, 4), dtype="float32")
     zarr_array[:] = np.arange(256, dtype=np.float32).reshape(16, 16)
-    # Stub /lsst_json so the input archive's constructor accepts the file.
-    tree_arr = root.create_array(name="lsst_json", shape=(2,), chunks=(2,), dtype="uint8")
+    # Stub /tadpl_json so the input archive's constructor accepts the file.
+    tree_arr = root.create_array(name="tadpl_json", shape=(2,), chunks=(2,), dtype="uint8")
     tree_arr[:] = np.frombuffer(b"{}", dtype=np.uint8)
 
     doc = ZarrDocument.from_zarr(store)
@@ -273,10 +273,10 @@ def test_unpack_2d_packed_back_to_3d() -> None:
     root = zarr.create_group(store=store, zarr_format=3)
     root.update_attributes(
         {
-            LSST_NS: {
-                "version": LSST_VERSION,
+            TADPL_NS: {
+                "version": TADPL_VERSION,
                 "archive_class": "Mask",
-                "json": "lsst_json",
+                "json": "tadpl_json",
             }
         }
     )
@@ -294,7 +294,7 @@ def test_unpack_2d_packed_back_to_3d() -> None:
             "flag_descriptions": ["Bad pixel.", "Saturated.", "Cosmic ray."],
         }
     )
-    tree_arr = root.create_array(name="lsst_json", shape=(2,), chunks=(2,), dtype="uint8")
+    tree_arr = root.create_array(name="tadpl_json", shape=(2,), chunks=(2,), dtype="uint8")
     tree_arr[:] = np.frombuffer(b"{}", dtype=np.uint8)
 
     doc = ZarrDocument.from_zarr(store)
@@ -322,10 +322,10 @@ def test_unpack_uint64_with_5_bytes() -> None:
     root = zarr.create_group(store=store, zarr_format=3)
     root.update_attributes(
         {
-            LSST_NS: {
-                "version": LSST_VERSION,
+            TADPL_NS: {
+                "version": TADPL_VERSION,
                 "archive_class": "Mask",
-                "json": "lsst_json",
+                "json": "tadpl_json",
             }
         }
     )
@@ -341,7 +341,7 @@ def test_unpack_uint64_with_5_bytes() -> None:
             "flag_descriptions": [f"Plane {i}." for i in range(40)],
         }
     )
-    tree_arr = root.create_array(name="lsst_json", shape=(2,), chunks=(2,), dtype="uint8")
+    tree_arr = root.create_array(name="tadpl_json", shape=(2,), chunks=(2,), dtype="uint8")
     tree_arr[:] = np.frombuffer(b"{}", dtype=np.uint8)
 
     doc = ZarrDocument.from_zarr(store)
@@ -372,16 +372,16 @@ def test_deserialize_pointer_caches_results() -> None:
     store = zarr.storage.MemoryStore()
     root = zarr.create_group(store=store, zarr_format=3)
     root.update_attributes(
-        {LSST_NS: {"version": LSST_VERSION, "archive_class": "Image", "json": "lsst_json"}}
+        {TADPL_NS: {"version": TADPL_VERSION, "archive_class": "Image", "json": "tadpl_json"}}
     )
-    # Stub /lsst_json.
-    tree_arr = root.create_array(name="lsst_json", shape=(2,), chunks=(2,), dtype="uint8")
+    # Stub /tadpl_json.
+    tree_arr = root.create_array(name="tadpl_json", shape=(2,), chunks=(2,), dtype="uint8")
     tree_arr[:] = np.frombuffer(b"{}", dtype=np.uint8)
-    # Sub-archive with its own /lsst_json at /psf/lsst_json.
+    # Sub-archive with its own /tadpl_json at /psf/tadpl_json.
     json_bytes = b'{"label": "psf"}'
     psf = root.create_group("psf")
     arr = psf.create_array(
-        name="lsst_json", shape=(len(json_bytes),), chunks=(len(json_bytes),), dtype="uint8"
+        name="tadpl_json", shape=(len(json_bytes),), chunks=(len(json_bytes),), dtype="uint8"
     )
     arr[:] = np.frombuffer(json_bytes, dtype=np.uint8)
 
@@ -394,7 +394,7 @@ def test_deserialize_pointer_caches_results() -> None:
         deserialize_calls.append(1)
         return model
 
-    pointer = ZarrPointerModel(path="/psf/lsst_json")
+    pointer = ZarrPointerModel(path="/psf/tadpl_json")
     first = archive.deserialize_pointer(pointer, _Sub, deserializer)  # type: ignore[type-var]
     second = archive.deserialize_pointer(pointer, _Sub, deserializer)  # type: ignore[type-var]
     assert first.label == "psf"
@@ -406,9 +406,9 @@ def test_deserialize_pointer_caches_results() -> None:
 def test_get_table_reconstructs_columns() -> None:
     """``get_table`` reconstructs columns via ``get_array``."""
     out = ZarrOutputArchive()
-    out.document.root.attributes.lsst["archive_class"] = "Image"
-    out.document.root.attributes.lsst["json"] = "lsst_json"
-    out.document.root.arrays["lsst_json"] = ZarrArray(data=np.frombuffer(b"{}", dtype=np.uint8))
+    out.document.root.attributes.tadpl["archive_class"] = "Image"
+    out.document.root.attributes.tadpl["json"] = "tadpl_json"
+    out.document.root.arrays["tadpl_json"] = ZarrArray(data=np.frombuffer(b"{}", dtype=np.uint8))
     original = astropy.table.Table(
         {
             "x": np.arange(4, dtype=np.int32),
