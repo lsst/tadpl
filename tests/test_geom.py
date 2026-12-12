@@ -599,6 +599,40 @@ def test_box_from_float_bounds() -> None:
     assert box == Box.factory[3:6, 5:10]
 
 
+def test_interval_centered_at() -> None:
+    """centered_at rounds the center half up and rejects even sizes."""
+    assert Interval.centered_at(center=0.5, size=5) == Interval.from_size(5, start=-1)
+    assert Interval.centered_at(center=0.4999999, size=5) == Interval.from_size(5, start=-2)
+    assert Interval.centered_at(center=-0.5, size=5) == Interval.from_size(5, start=-2)
+    assert Interval.centered_at(center=-0.5000001, size=5) == Interval.from_size(5, start=-3)
+    assert Interval.centered_at(center=1000.5, size=21) == Interval.from_size(21, start=991)
+    with pytest.raises(ValueError, match="odd"):
+        Interval.centered_at(center=0.0, size=4)
+    with pytest.raises(ValueError, match="positive"):
+        Interval.centered_at(center=0.0, size=0)
+    with pytest.raises(ValueError, match="positive"):
+        Interval.centered_at(center=0.0, size=-3)
+
+
+def test_box_centered_at() -> None:
+    """Box.centered_at takes (y, x) shape, like from_shape."""
+    expected = Box(y=Interval.from_size(5, start=-2), x=Interval.from_size(7, start=-3))
+    assert Box.centered_at(x=0.0, y=0.0, shape=[5, 7]) == expected
+    assert Box.centered_at(x=0.0, y=0.0, shape=YX(y=5, x=7)) == expected
+    off_center = Box.centered_at(x=0.5, y=-0.5, shape=[5, 7])
+    assert off_center.x == Interval.centered_at(center=0.5, size=7)
+    assert off_center.y == Interval.centered_at(center=-0.5, size=5)
+    assert off_center == Box(y=Interval.from_size(5, start=-2), x=Interval.from_size(7, start=-2))
+    with pytest.raises(ValueError, match=r"y size must be odd; got 4\."):
+        Box.centered_at(x=0.0, y=0.0, shape=[4, 7])
+    with pytest.raises(ValueError, match=r"x size must be odd; got 6\."):
+        Box.centered_at(x=0.0, y=0.0, shape=[5, 6])
+    with pytest.raises(ValueError, match="positive"):
+        Box.centered_at(x=0.0, y=0.0, shape=[0, 0])
+    with pytest.raises(ValueError, match="positive"):
+        Box.centered_at(x=0.0, y=0.0, shape=[-3, -3])
+
+
 def _make_sky_projection() -> SkyProjection:
     """Build a gnomonic sky projection with 0.1 arcsec pixels.
 
