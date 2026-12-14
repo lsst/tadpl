@@ -26,9 +26,9 @@ from tadpl._image import Image
 
 from .. import serialization
 from .._concrete_bounds import BoundsSerializationModel
-from .._geom import Bounds, Box
+from .._geom import YX, Bounds, Box
 from ..describe import DescribeOptions, Report, ReportField
-from ..utils import round_half_up
+from ..utils import check_odd_size
 from ._base import PointSpreadFunction
 
 
@@ -50,10 +50,7 @@ class GaussianPointSpreadFunction(PointSpreadFunction):
     def __init__(self, sigma: float, bounds: Bounds, stamp_size: int) -> None:
         if sigma <= 0:
             raise ValueError(f"sigma must be positive; got {sigma}.")
-        if stamp_size <= 0:
-            raise ValueError(f"stamp_size must be positive; got {stamp_size}.")
-        if stamp_size % 2 != 1:
-            raise ValueError(f"stamp_size must be odd number, got {stamp_size}")
+        check_odd_size("stamp_size", stamp_size)
         self.sigma = float(sigma)
         self._stamp_size = stamp_size
         self._bounds = bounds
@@ -94,8 +91,7 @@ class GaussianPointSpreadFunction(PointSpreadFunction):
 
     @cached_property
     def kernel_bbox(self) -> Box:
-        r = self._stamp_size // 2
-        return Box.factory[-r : r + 1, -r : r + 1]
+        return Box.centered_at(x=0, y=0, shape=YX(y=self._stamp_size, x=self._stamp_size))
 
     @cached_property
     def _centered_coordinates(self) -> np.ndarray:
@@ -119,12 +115,6 @@ class GaussianPointSpreadFunction(PointSpreadFunction):
         image = np.multiply.outer(y_profile, x_profile)
         image /= image.sum()
         return Image(image, bbox=bbox)
-
-    def compute_stellar_bbox(self, *, x: float, y: float) -> Box:
-        r = self._stamp_size // 2
-        xi = round_half_up(x)
-        yi = round_half_up(y)
-        return Box.factory[yi - r : yi + r + 1, xi - r : xi + r + 1]
 
     @classmethod
     def from_legacy(cls, legacy_psf: Any, bounds: Bounds) -> GaussianPointSpreadFunction:

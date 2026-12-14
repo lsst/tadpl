@@ -885,6 +885,7 @@ def compare_psf_to_legacy(
         kernel = psf.compute_kernel_image(x=p.x, y=p.y)
         stellar_bbox = psf.compute_stellar_bbox(x=p.x, y=p.y)
         stellar = psf.compute_stellar_image(x=p.x, y=p.y)
+        assert stellar.bbox == stellar_bbox, "stellar image does not match compute_stellar_bbox"
         if approximate:
             # An approximate conversion stores every cell's stamp in one
             # kernel bbox large enough for the legacy kernel at every sampled

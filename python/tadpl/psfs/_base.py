@@ -11,14 +11,20 @@
 
 from __future__ import annotations
 
-__all__ = ("PointSpreadFunction",)
+__all__ = ("BadKernelError", "PointSpreadFunction")
 
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, final
 
 from .._geom import Bounds, Box
 from .._image import Image
 from ..describe import DescribableMixin, DescribeOptions, FieldRole, Report, ReportField
+
+
+class BadKernelError(ValueError):
+    """Exception raised when the PSF model at a position is clearly invalid
+    (e.g. has negative or non-finite total flux).
+    """
 
 
 class PointSpreadFunction(DescribableMixin, ABC):
@@ -27,7 +33,11 @@ class PointSpreadFunction(DescribableMixin, ABC):
     @property
     @abstractmethod
     def bounds(self) -> Bounds:
-        """The region where this PSF model is valid."""
+        """The region where this PSF model is valid.
+
+        Models are not required to raise when evaluated out-of-bounds, but
+        should not be expected to perform well when they are.
+        """
         raise NotImplementedError()
 
     @property
@@ -52,6 +62,11 @@ class PointSpreadFunction(DescribableMixin, ABC):
         `~tadpl.Image`
             An image of the PSF, centered on the center of the center pixel,
             which is defined to be ``(0, 0)`` by the image's origin.
+
+        Raises
+        ------
+        BadKernelError
+            Raised when the evaluation is known to be bad from its properties.
         """
         raise NotImplementedError()
 
@@ -72,10 +87,15 @@ class PointSpreadFunction(DescribableMixin, ABC):
         `~tadpl.Image`
             An image of the PSF, centered on the given coordinates, just like
             the postage stamp of a star would be.
+
+        Raises
+        ------
+        BadKernelError
+            Raised when the evaluation is known to be bad from its properties.
         """
         raise NotImplementedError()
 
-    @abstractmethod
+    @final
     def compute_stellar_bbox(self, *, x: float, y: float) -> Box:
         """Return the bounding box of the image that would be returned by
         `compute_stellar_image`.
@@ -92,8 +112,14 @@ class PointSpreadFunction(DescribableMixin, ABC):
         `~tadpl.Box`
             The bounding box of the image that would be returned by
             `compute_stellar_image` at the given point.
+
+        Notes
+        -----
+        Subclasses may not override this method, and must ensure
+        `compute_stellar_image` is consistent with it; this guarantees that
+        all PSF models have the same rounding behavior.
         """
-        raise NotImplementedError()
+        return Box.centered_at(x=x, y=y, shape=self.kernel_bbox.shape)
 
     @classmethod
     def from_legacy(cls, legacy_psf: Any, bounds: Bounds) -> PointSpreadFunction:
