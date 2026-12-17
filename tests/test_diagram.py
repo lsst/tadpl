@@ -163,6 +163,19 @@ def _invoke(runner: CliRunner, *args: str):
     return runner.invoke(main, ["diagram", *args])
 
 
+def _without_plugin_commands() -> Any:
+    """Return a patch under which ``tadpl-admin`` offers no plugin commands.
+
+    ``main`` reads the ``tadpl.cli`` entry points the first time a command is
+    looked up and caches them for the rest of the process. Tests that mock
+    ``importlib.metadata.entry_points`` need this so that the mock is not
+    consulted for that group (whether it is depends on which tests ran
+    earlier in the process) and so that the mock's answer is not cached for
+    later tests.
+    """
+    return mock.patch.object(main, "_plugin_commands", {})
+
+
 def test_scalar_and_nested_model() -> None:
     """Test that a scalar field is an attribute and a nested model is an
     edge.
@@ -602,7 +615,10 @@ def test_diagram_list_includes_entry_point_schemas() -> None:
     def entry_points_for(**kwargs: Any) -> list[importlib.metadata.EntryPoint]:
         return [fake] if kwargs["group"] == "tadpl.schemas" else []
 
-    with mock.patch("importlib.metadata.entry_points", side_effect=entry_points_for) as entry_points:
+    with (
+        _without_plugin_commands(),
+        mock.patch("importlib.metadata.entry_points", side_effect=entry_points_for) as entry_points,
+    ):
         result = _invoke(runner, "--list")
     assert result.exit_code == 0, result.output
     assert entry_points.call_args_list == [
@@ -660,7 +676,10 @@ def test_diagram_list_includes_only_usable_lsst_images_group_schemas() -> None:
         return [fake for fake in fakes if kwargs.get("name") in (None, fake.name)]
 
     try:
-        with mock.patch("importlib.metadata.entry_points", side_effect=entry_points_for):
+        with (
+            _without_plugin_commands(),
+            mock.patch("importlib.metadata.entry_points", side_effect=entry_points_for),
+        ):
             result = _invoke(runner, "--list")
     finally:
         _REGISTRY.pop(_OldGroupTree.SCHEMA_NAME, None)
