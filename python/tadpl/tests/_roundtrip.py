@@ -20,7 +20,6 @@ from contextlib import ExitStack
 from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 import astropy.io.fits
-import pytest
 from pydantic_core import from_json
 
 if TYPE_CHECKING:
@@ -234,14 +233,13 @@ class RoundtripBase[T](ABC):
         Parameters
         ----------
         component
-            Component to read instead of the main object.  This requires the
-            roundtrip to use a butler; `pytest.skip` is called otherwise.
-            Place calls to this method in a dedicated test function that
-            contains only component-read assertions, so the skip does not
-            suppress unrelated always-run assertions in other test functions.
+            Component to read instead of the main object.  Requires the
+            roundtrip to use a butler; place calls that pass this in a
+            dedicated test function, so a misuse cannot mask unrelated
+            always-run assertions in other test functions.
         storageClass
             Override storage class name to affect the type returned by
-            the get. Only used if a butler is active.
+            the get.  Requires the roundtrip to use a butler.
         **kwargs
             Keyword arguments either passed directly to
             `~tadpl.serialization.read_archive` or used as
@@ -253,10 +251,8 @@ class RoundtripBase[T](ABC):
             Result of the partial read.
         """
         if self.butler is None:
-            if component is not None:
-                pytest.skip("Cannot test component reads without a butler.")
-            if storageClass is not None:
-                pytest.skip("Cannot test storage class override without a butler")
+            assert component is None, "Component reads require a butler."
+            assert storageClass is None, "Storage-class overrides require a butler."
             result = read_archive(self.filename, type(self._original), **kwargs)
         else:
             assert self.ref is not None, "butler and ref should be None or not together"

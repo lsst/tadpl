@@ -24,6 +24,7 @@ from tadpl import (
     YX,
     Box,
     GeneralFrame,
+    InvalidRegionError,
     NoOverlapError,
     Polygon,
     Region,
@@ -129,10 +130,42 @@ def test_transform() -> None:
     assert isinstance(tp, Polygon)
     assert_values_equal(tp.area, polygon.area * np.linalg.det(matrix), rtol=1e-5)
     xyt = t.apply_forward(x=polygon.x_vertices, y=polygon.y_vertices)
-    # Slicing below is because shapely sometimes adds a duplicate closing
-    # vertex.
-    assert_values_equal(tp.x_vertices[: len(xyt.x)], xyt.x, rtol=1e-14)
-    assert_values_equal(tp.y_vertices[: len(xyt.y)], xyt.y, rtol=1e-14)
+    assert_values_equal(tp.x_vertices, xyt.x, rtol=1e-14)
+    assert_values_equal(tp.y_vertices, xyt.y, rtol=1e-14)
+    assert tp.n_vertices == polygon.n_vertices
+
+
+def test_closing_vertex() -> None:
+    """Test that the closing vertex isn't repeated in Polygon's accessors,
+    even if that's what shapely does under the hood.
+    """
+    x_vertices = [32.0, 31.0, 50.0, 53.0]
+    y_vertices = [-5.0, 7.0, 7.2, -4.8]
+    open_ring = Polygon(x_vertices=x_vertices, y_vertices=y_vertices)
+    closed_ring = Polygon(
+        x_vertices=[*x_vertices, x_vertices[0]],
+        y_vertices=[*y_vertices, y_vertices[0]],
+    )
+    assert closed_ring == open_ring
+    assert closed_ring.n_vertices == open_ring.n_vertices == 4
+    assert_values_equal(closed_ring.x_vertices, open_ring.x_vertices)
+    assert_values_equal(closed_ring.y_vertices, open_ring.y_vertices)
+    identity = Transform.affine(GeneralFrame(unit=u.pix), GeneralFrame(unit=u.pix), np.eye(2))
+    assert open_ring.transform(identity).n_vertices == 4
+    assert Polygon.from_box(Box.factory[0:4, 0:6]).convex_hull().n_vertices == 4
+
+
+def test_invalid_regions_rejected() -> None:
+    """Test that coordinates which do not describe a valid region raise."""
+    square = Polygon.from_box(Box.factory[0:4, 0:6])
+    with pytest.raises(InvalidRegionError, match="Self-intersection"):
+        Polygon(x_vertices=[0.0, 1.0, 0.0, 1.0], y_vertices=[0.0, 1.0, 1.0, 0.0])
+    # A ring enclosing no area is invalid, not a polygon of zero area.
+    with pytest.raises(InvalidRegionError, match="Self-intersection"):
+        Polygon(x_vertices=[0.0, 1.0, 2.0, 3.0], y_vertices=[0.0, 1.0, 2.0, 3.0])
+    singular = Transform.affine(GeneralFrame(unit=u.pix), GeneralFrame(unit=u.pix), np.zeros((2, 2)))
+    with pytest.raises(RegionDomainError):
+        square.transform(singular)
 
 
 def test_transform_outside_domain() -> None:
@@ -217,7 +250,7 @@ def test_polygon_legacy() -> None:
 
 
 def test_intersection() -> None:
-    """Test region intersection."""
+    """Test region intersection and the intersects predicate."""
     regions = _TestRegions()
     # Usual case:
     assert regions.a.intersection(regions.b) == Polygon.from_box(Box.factory[4:6, 3:5])
@@ -234,6 +267,17 @@ def test_intersection() -> None:
         regions.a.union(regions.c).intersection(regions.b.bbox)
         == regions.a.union(regions.c).intersection(regions.b)
     )
+    # intersects agrees with intersection on self-overlap, overlap,
+    # containment, and disjointness.
+    assert regions.a.intersects(regions.a)
+    assert regions.a.intersects(regions.b)
+    assert regions.c.intersects(regions.d)
+    assert not regions.a.intersects(regions.c)
+    # Boxes that share only a boundary point still intersect.
+    assert Box.factory[0:10, 0:10].to_polygon().intersects(Box.factory[10:20, 10:20].to_polygon())
+    # Non-box regions can intersect themselves.
+    polygon = _make_polygon()
+    assert polygon.intersects(polygon)
 
 
 def test_union() -> None:
@@ -304,6 +348,22 @@ def test_convex_hull() -> None:
     # An empty region has no hull.
     with pytest.raises(ValueError, match="no area"):
         regions.d.difference(regions.d).convex_hull()
+
+
+def test_segmentize() -> None:
+    """Test that Box.segmentize and Polygon.segmentize subdivide long
+    segments.
+    """
+    seg = Box.factory[0:10, 0:10].segmentize(4.0)
+    assert isinstance(seg, Polygon)
+    # Vertices sit half a pixel outside the integer min/max coordinates.
+    assert seg.x_vertices.min() == -0.5
+    assert seg.x_vertices.max() == 9.5
+    assert np.all(np.hypot(np.diff(seg.x_vertices), np.diff(seg.y_vertices)) <= 4.0)
+    # None means "just to_polygon", without subdivision.
+    assert Box.factory[0:10, 0:10].segmentize(None) == Box.factory[0:10, 0:10].to_polygon()
+    poly = _make_polygon().segmentize(3.0)
+    assert np.all(np.hypot(np.diff(poly.x_vertices), np.diff(poly.y_vertices)) <= 3.0)
 
 
 def test_region_io() -> None:

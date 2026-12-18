@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self
 import numpy as np
 
 __all__ = (
+    "TAN",
     "USING_STARLINK_PYAST",
     "Channel",
     "CmpFrame",
@@ -29,8 +30,10 @@ __all__ = (
     "PolyMap",
     "ShiftMap",
     "SkyFrame",
+    "SphMap",
     "StringStream",
     "UnitMap",
+    "WcsMap",
     "ZoomMap",
 )
 
@@ -41,6 +44,7 @@ if TYPE_CHECKING:
 else:
     try:
         from astshim import (
+            TAN,
             Channel,
             CmpFrame,
             CmpMap,
@@ -54,8 +58,10 @@ else:
             PolyMap,
             ShiftMap,
             SkyFrame,
+            SphMap,
             StringStream,
             UnitMap,
+            WcsMap,
             ZoomMap,
         )
     except ImportError:
@@ -67,6 +73,7 @@ else:
 
 
 if USING_STARLINK_PYAST:
+    TAN = starlink.Ast.TAN
 
     class StringStream:
         """A bridge object that mimics both astshim.StringStream and the
@@ -265,6 +272,25 @@ if USING_STARLINK_PYAST:
             super().__init__(starlink.Ast.MatrixMap(matrix, options))
 
         _IMPL_TYPE: ClassVar[type[starlink.Ast.MatrixMap]] = starlink.Ast.MatrixMap
+
+    class SphMap(Mapping):
+        def __init__(self, options: str = "") -> None:
+            super().__init__(starlink.Ast.SphMap(options))
+
+        _IMPL_TYPE: ClassVar[type[starlink.Ast.SphMap]] = starlink.Ast.SphMap
+
+    class WcsMap(Mapping):
+        def __init__(
+            self,
+            n_coord: int,
+            wcs_type: int,
+            lon_axis: int,
+            lat_axis: int,
+            options: str = "",
+        ) -> None:
+            super().__init__(starlink.Ast.WcsMap(n_coord, int(wcs_type), lon_axis, lat_axis, options))
+
+        _IMPL_TYPE: ClassVar[type[starlink.Ast.WcsMap]] = starlink.Ast.WcsMap
 
     class Frame(Mapping):
         def __init__(self, n_axes: int, options: str = "") -> None:

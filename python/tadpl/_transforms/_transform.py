@@ -17,11 +17,11 @@ __all__ = (
     "TransformSerializationModel",
 )
 
-import enum
 import textwrap
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, ClassVar, TypeVar, assert_type, cast, final, overload
 
+import astropy.coordinates
 import astropy.io.fits.header
 import astropy.units as u
 import numpy as np
@@ -42,26 +42,21 @@ if TYPE_CHECKING:
         type LegacyTransform = Any  # type: ignore[no-redef]
 
 # These pre-python-3.12 declaration are needed by Sphinx (probably the
-# autodoc-typehints plugin.
+# autodoc-typehints plugin).
 I = TypeVar("I", bound=Frame)  # noqa: E741
 O = TypeVar("O", bound=Frame)  # noqa: E741
 P = TypeVar("P", bound=pydantic.BaseModel)
 
 
+# An Euler rotation that rotates the WcsMap native output (whose +z axis points
+# at the tangent point) into the spherical frame Transform.sky_rotation
+# expects, where the input (0, 0) lands at the pointing and a zero position
+# angle puts north along +y and east along +x.
+_GNOMONIC_NATIVE_ROTATION = np.array([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]])
+
+
 class TransformCompositionError(RuntimeError):
     """Exception raised when two transforms cannot be composed."""
-
-
-def _frame_label(frame: Frame) -> str:
-    """Return a short name identifying a coordinate frame.
-
-    Most frames are pydantic models whose ``str`` spells out every field,
-    which is far too much for a one-line summary, so the type name stands in
-    for them.  The sky frames are an enum, where the member is the name.
-    """
-    if isinstance(frame, enum.Enum):
-        return str(frame.value)
-    return type(frame).__name__
 
 
 @final
@@ -95,6 +90,10 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
     - `then` composes two transforms;
     - `identity` constructs a trivial transform that does nothing;
     - `affine` contructs an affine transform from a 2x2 or 3x3 matrix;
+    - `gnomonic` constructs a gnomonic (i.e. FITS TAN) projection from a
+      Euclidean frame onto a spherical frame;
+    - `sky_rotation` rotates the celestial sphere so that an arbitrary
+      spherical frame's origin lands at a pointing on ICRS;
     - `inverted` returns the inverse of a transform;
     - `from_legacy` converts an `lsst.afw.geom.Transform` instance.
 
@@ -201,7 +200,7 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
 
     @staticmethod
     def identity(frame: I) -> Transform[I, I]:
-        """Construct a trivial transform that maps a frame to itelf.
+        """Construct a trivial transform that maps a frame to itself.
 
         Parameters
         ----------
@@ -235,6 +234,82 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
             return Transform(in_frame, out_frame, linear.then(shift))
         else:
             raise ValueError("Affine transform array must be 2x2 or 3x3.")
+
+    @staticmethod
+    def gnomonic(in_frame: I, out_frame: O, scale: u.Quantity) -> Transform[I, O]:
+        """Make a gnomonic (i.e. FITS TAN) projection that maps the origin of
+        a Euclidean frame to the origin of a spherical frame with no rotation.
+
+        Parameters
+        ----------
+        in_frame
+            Euclidean coordinate frame for the input points to the forward
+            transform.
+        out_frame
+            Spherical coordinate frame for the output points from the forward
+            transform.
+        scale
+            Angular size on the output frame of unit steps on the input frame,
+            at the origin.  May have angular units or angular units divided by
+            ``in_frame.unit``.
+        """
+        if out_frame.unit != u.radian:
+            raise u.UnitConversionError("Output frame must have 'radian' units.")
+        try:
+            rad_scale = scale.to_value(u.radian)
+        except u.UnitConversionError:
+            rad_scale = scale.to_value(u.radian / in_frame.unit)
+        return Transform(
+            in_frame,
+            out_frame,
+            astshim.ZoomMap(2, rad_scale)
+            .then(astshim.WcsMap(2, astshim.TAN, 1, 2).inverted())
+            .then(astshim.SphMap().inverted())
+            .then(astshim.MatrixMap(_GNOMONIC_NATIVE_ROTATION))
+            .then(astshim.SphMap()),
+        )
+
+    @staticmethod
+    def sky_rotation(
+        in_frame: I,
+        *,
+        pointing: astropy.coordinates.SkyCoord,
+        rotation: u.Quantity,
+    ) -> Transform[I, SkyFrame]:
+        """Construct a rotation of the celestial sphere that maps an arbitrary
+        spherical frame onto ICRS.
+
+        Parameters
+        ----------
+        in_frame
+            Coordinate frame for input points.  Input coordinates are angles
+            (radians) measured from an arbitrary reference point.
+        pointing
+            Position on the sky where the input frame's origin lands.
+        rotation
+            Position angle of the input ``y`` axis, measured from North
+            toward East.  This is the sense of ``orientation`` in
+            ``lsst.afw.geom.makeSkyWcs`` and of the ``sky_angle`` field of the
+            ``exposure`` dimension record, so either can be passed directly.
+        """
+        ra = pointing.icrs.ra.radian
+        dec = pointing.icrs.dec.radian
+        position_angle = rotation.to_value(u.radian)
+        boresight = np.array(
+            [np.cos(dec) * np.cos(ra), np.cos(dec) * np.sin(ra), np.sin(dec)],
+        )
+        east = np.array([-np.sin(ra), np.cos(ra), 0.0])
+        north = np.array([-np.cos(ra) * np.sin(dec), -np.sin(ra) * np.sin(dec), np.cos(dec)])
+        matrix = np.column_stack(
+            [
+                boresight,
+                np.cos(position_angle) * east - np.sin(position_angle) * north,
+                np.sin(position_angle) * east + np.cos(position_angle) * north,
+            ]
+        )
+        sphere = astshim.SphMap()
+        mapping = sphere.inverted().then(astshim.MatrixMap(matrix)).then(sphere)
+        return Transform(in_frame, SkyFrame.ICRS, mapping)
 
     @property
     def in_frame(self) -> I:
@@ -304,7 +379,7 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
             ]
         return Report(
             type_name="Transform",
-            summary=f"{_frame_label(self.in_frame)} → {_frame_label(self.out_frame)}",
+            summary=f"{self.in_frame} → {self.out_frame}",
             fields=fields,
         )
 
@@ -547,7 +622,7 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
         if self._out_frame != next._in_frame:
             raise TransformCompositionError(
                 "Cannot compose transforms that do not share a common intermediate frame: "
-                f"{self._out_frame} != {next._in_frame}."
+                f"{self._out_frame!r} != {next._in_frame!r}."
             )
         components = self.decompose() + next.decompose() if remember_components else ()
         return Transform(
