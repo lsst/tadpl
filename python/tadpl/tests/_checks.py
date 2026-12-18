@@ -34,6 +34,7 @@ __all__ = (
     "compare_photo_calib_to_legacy",
     "compare_psf_to_legacy",
     "compare_sky_projection_to_legacy_wcs",
+    "comparison_grid",
     "iter_concrete_archive_tree_subclasses",
     "legacy_coords_to_astropy",
     "legacy_points_to_xy_array",
@@ -53,7 +54,7 @@ import numpy as np
 import pytest
 from astropy.coordinates import SkyCoord
 
-from .._geom import XY, YX, Bounds, Box
+from .._geom import XY, YX, Bounds, Box, Interval
 from .._image import Image
 from .._mask import (
     Mask,
@@ -580,7 +581,7 @@ def assert_psfs_equal(
         The number of points actually tested.
     """
     if points is None:
-        points = psf1.bounds.bbox.intersection(psf2.bounds.bbox).meshgrid(3).map(np.ravel)
+        points = comparison_grid(psf1.bounds.bbox.intersection(psf2.bounds.bbox)).map(np.ravel)
 
     assert psf1.kernel_bbox == psf2.kernel_bbox
 
@@ -819,6 +820,45 @@ def cell_center_points(bounds: CellGridBounds) -> YX[np.ndarray]:
     return YX(y=np.array(ys), x=np.array(xs))
 
 
+def comparison_grid(bbox: Box, n: int = 3) -> XY[np.ndarray]:
+    """Construct a grid of points for a test comparison.
+
+    This behaves similarly to ``bbox.meshgrid(n)``, while adding extra
+    points (in both dimensions) to ensure that integer and half-integer
+    points are included (with two half-integer values that can distinguish
+    between rounding half up, rounding half down, and the "banker's" rounding
+    done by the built-in `round` function).
+
+    Parameters
+    ----------
+    bbox
+        Box to sample.
+    n
+        Number of regular linearly-spaced points included.
+
+    Returns
+    -------
+    `XY` [`numpy.ndarray`]
+        A pair of 2-d coordinates arrays, like `Box.meshgrid`.
+    """
+    for name, interval in (("bbox.x", bbox.x), ("bbox.y", bbox.y)):
+        if interval.size < 3:
+            raise ValueError(
+                f"{name}={interval} holds fewer than 3 pixels, which cannot hold the integer "
+                "position and pair of half-integer positions this grid guarantees."
+            )
+
+    def sample(interval: Interval) -> np.ndarray:
+        # The center pixel is the integer this guarantees: linspace hits the
+        # midpoint only for an interval with an odd number of pixels. Its
+        # boundaries are the half-integer pair, above pixels of both parities.
+        center = interval.min + (interval.size - 1) // 2
+        extras = np.array([center, center - 0.5, center + 0.5], dtype=np.float64)
+        return np.unique(np.concatenate((interval.linspace(n), extras)))
+
+    return XY(*np.meshgrid(sample(bbox.x), sample(bbox.y)))
+
+
 def compare_psf_to_legacy(
     psf: PointSpreadFunction,
     legacy_psf: Any,
@@ -861,7 +901,7 @@ def compare_psf_to_legacy(
 
     approximate = rtol != 0.0 or atol != 0.0
     if points is None:
-        points = psf.bounds.bbox.meshgrid(n=3).map(np.ravel)
+        points = comparison_grid(psf.bounds.bbox).map(np.ravel)
     legacy_points = arrays_to_legacy_points(points.x, points.y)
     n_points_tested: int = 0
     for p in legacy_points:
@@ -885,6 +925,7 @@ def compare_psf_to_legacy(
         kernel = psf.compute_kernel_image(x=p.x, y=p.y)
         stellar_bbox = psf.compute_stellar_bbox(x=p.x, y=p.y)
         stellar = psf.compute_stellar_image(x=p.x, y=p.y)
+        assert stellar.bbox == stellar_bbox, "stellar image does not match compute_stellar_bbox"
         if approximate:
             # An approximate conversion stores every cell's stamp in one
             # kernel bbox large enough for the legacy kernel at every sampled

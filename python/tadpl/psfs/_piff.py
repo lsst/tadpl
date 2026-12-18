@@ -28,8 +28,8 @@ from .. import serialization
 from .._concrete_bounds import BoundsSerializationModel
 from .._geom import XY, YX, Bounds, Box, SerializableXY
 from .._image import Image
-from ..utils import round_half_down
-from ._base import PointSpreadFunction
+from ..utils import check_odd_size
+from ._base import BadKernelError, PointSpreadFunction
 
 if TYPE_CHECKING:
     import galsim.wcs
@@ -59,6 +59,7 @@ class PiffWrapper(PointSpreadFunction):
     """
 
     def __init__(self, impl: piff.PSF, bounds: Bounds, stamp_size: int) -> None:
+        check_odd_size("stamp_size", stamp_size)
         self._impl = impl
         self._bounds = bounds
         self._stamp_size = stamp_size
@@ -69,34 +70,46 @@ class PiffWrapper(PointSpreadFunction):
 
     @cached_property
     def kernel_bbox(self) -> Box:
-        r = self._stamp_size // 2
-        return Box.factory[-r : r + 1, -r : r + 1]
+        return Box.centered_at(x=0, y=0, shape=YX(y=self._stamp_size, x=self._stamp_size))
 
     def compute_kernel_image(self, *, x: float, y: float) -> Image:
         if "colorValue" in self._impl.interp_property_names:
             raise NotImplementedError("Chromatic PSFs are not yet supported.")
         gs_image = self._impl.draw(x, y, stamp_size=self._stamp_size, center=True)
-        r = self._stamp_size // 2
-        result = Image(gs_image.array.copy(), yx0=YX(y=-r, x=-r))
-        result.array /= np.sum(result.array)
+        flux = gs_image.array.sum()
+        if not np.isfinite(flux) or flux <= 0.0:
+            raise BadKernelError(f"PSF model sum at x={x}, y={y} is not a positive finite number: {flux}.")
+        result = Image(gs_image.array.copy(), yx0=YX(y=self.kernel_bbox.y.min, x=self.kernel_bbox.x.min))
+        result.array /= flux
         return result
 
     def compute_stellar_image(self, *, x: float, y: float) -> Image:
         if "colorValue" in self._impl.interp_property_names:
             raise NotImplementedError("Chromatic PSFs are not yet supported.")
-        gs_image = self._impl.draw(x, y, stamp_size=self._stamp_size, center=None)
-        r = self._stamp_size // 2
-        result = Image(gs_image.array.copy(), yx0=YX(y=round_half_down(y) - r, x=round_half_down(x) - r))
-        result.array /= np.sum(result.array)
-        return result
+        import galsim
 
-    def compute_stellar_bbox(self, *, x: float, y: float) -> Box:
-        # piff.PSF.draw centers an (odd-sized) stamp on ceil(x - 0.5), i.e.,
-        # rounding half-integers down.
-        r = self._stamp_size // 2
-        xi = round_half_down(x)
-        yi = round_half_down(y)
-        return Box.factory[yi - r : yi + r + 1, xi - r : xi + r + 1]
+        bbox = self.compute_stellar_bbox(x=x, y=y)
+        gs_image = self._impl.draw(
+            x,
+            y,
+            stamp_size=self._stamp_size,
+            # We render into a galsim.Image to make sure we pick the rounding
+            # behavior.
+            image=galsim.Image(
+                self._stamp_size,
+                self._stamp_size,
+                dtype=float,
+                xmin=bbox.x.min,
+                ymin=bbox.y.min,
+            ),
+            center=(x, y),
+        )
+        flux = gs_image.array.sum()
+        if not np.isfinite(flux) or flux <= 0.0:
+            raise BadKernelError(f"PSF model sum at x={x}, y={y} is not a positive finite number: {flux}.")
+        result = Image(gs_image.array.copy(), bbox=bbox)
+        result.array /= flux
+        return result
 
     @property
     def piff_psf(self) -> piff.PSF:

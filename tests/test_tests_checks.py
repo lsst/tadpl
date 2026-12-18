@@ -19,6 +19,8 @@ from astropy.coordinates import SkyCoord
 
 from tadpl import Box, Mask, MaskPlane, MaskSchema
 from tadpl.tests import annotate_errors, assert_masks_equal, assert_values_equal
+from tadpl.tests._checks import comparison_grid
+from tadpl.utils import round_half_down, round_half_up
 
 
 def test_assert_values_equal_passes():
@@ -306,3 +308,69 @@ def test_assert_masks_equal_notes_plane_diff() -> None:
         assert_masks_equal(m1, m2)
     notes = excinfo.value.__notes__ or []
     assert any("mask[A]: +0 -1" in n for n in notes)
+
+
+def _roundings(a: float, b: float) -> set[tuple[int, int]]:
+    """Apply the three rounding rules to a pair of positions."""
+    return {
+        (round_half_up(a), round_half_up(b)),
+        (round_half_down(a), round_half_down(b)),
+        (round(a), round(b)),
+    }
+
+
+@pytest.mark.parametrize(
+    "bbox",
+    [
+        pytest.param(Box.factory[1:12, 5:16], id="offset"),
+        pytest.param(Box.factory[0:4000, 0:4000], id="even"),
+    ],
+)
+def test_comparison_grid_includes_the_meshgrid(bbox: Box) -> None:
+    """Test that the linearly spaced grid is a subset of the comparison
+    grid.
+    """
+    for n in (1, 3, 5):
+        mesh = bbox.meshgrid(n)
+        points = comparison_grid(bbox, n=n)
+        assert set(mesh.x.flat) <= set(points.x.flat), n
+        assert set(mesh.y.flat) <= set(points.y.flat), n
+
+
+@pytest.mark.parametrize(
+    "bbox",
+    [
+        pytest.param(Box.factory[0:4000, 0:4000], id="even"),
+        pytest.param(Box.factory[-3:4, 10:20], id="negative_x"),
+        pytest.param(Box.factory[-1:2, -1:2], id="around_zero"),
+    ],
+)
+def test_comparison_grid_stays_inside_the_box(bbox: Box) -> None:
+    """Test that all comparison_grid points are inside the given bbox."""
+    for n in (0, 3):
+        assert bbox.contains(comparison_grid(bbox, n=n)).all(), n
+
+
+@pytest.mark.parametrize(
+    "bbox",
+    [
+        pytest.param(Box.factory[0:4000, 0:4000], id="even"),
+        pytest.param(Box.factory[0:4001, 0:4001], id="odd"),
+        pytest.param(Box.factory[-3:4, 10:20], id="negative_x"),
+        pytest.param(Box.factory[-1:2, -1:2], id="pixel_0"),
+    ],
+)
+def test_comparison_grid_probes_the_rounding_rules(bbox: Box) -> None:
+    """Test that comparison_grid includes points that given different answers
+    for round-half-up, round-half-down, and `round` (banker's rounding).
+    """
+    for n in (0, 3):
+        points = comparison_grid(bbox, n=n)
+        for axis in (points.x, points.y):
+            values = set(axis.flat)
+            assert any(float(v).is_integer() for v in values), n
+            halves = [v for v in values if v % 1]
+            assert any(len(_roundings(a, b)) == 3 for i, a in enumerate(halves) for b in halves[i + 1 :]), (
+                n,
+                axis,
+            )

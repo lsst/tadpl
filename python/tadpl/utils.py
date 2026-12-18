@@ -74,3 +74,24 @@ def round_half_away_from_zero(x: float) -> int:
         return math.floor(x + 0.5)
     else:
         return math.ceil(x - 0.5)
+
+
+def check_odd_size(name: str, value: int) -> None:
+    """Reject a size that isn't both positive and odd.
+
+    Parameters
+    ----------
+    name
+        Argument name, for the message.
+    value
+        Size to check.
+
+    Raises
+    ------
+    ValueError
+        Raised if ``value`` is not positive or is even.
+    """
+    if value <= 0:
+        raise ValueError(f"{name} must be positive; got {value}.")
+    if value % 2 != 1:
+        raise ValueError(f"{name} must be odd; got {value}.")

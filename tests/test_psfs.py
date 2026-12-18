@@ -18,9 +18,9 @@ from typing import Any
 import numpy as np
 import pytest
 
-from tadpl import Box, Image
+from tadpl import YX, Box, Image
 from tadpl.describe import DescribableMixin, Report
-from tadpl.psfs import GaussianPointSpreadFunction, PiffWrapper, PointSpreadFunction
+from tadpl.psfs import BadKernelError, GaussianPointSpreadFunction, PiffWrapper, PointSpreadFunction
 from tadpl.psfs._piff import PiffObjectModel, _ArchivePiffReader, _ArchivePiffWriter
 from tadpl.tests import (
     RoundtripFits,
@@ -41,6 +41,7 @@ try:
     from lsst.afw.detection import Psf as LegacyPsf
 except ImportError:
     type LegacyPsf = Any  # type: ignore[no-redef]
+
 
 EXTERNAL_DATA_DIR = os.environ.get("TESTDATA_IMAGES_DIR", None)
 
@@ -113,10 +114,10 @@ def test_psf_base_describe() -> None:
             return Image(arr, bbox=self.kernel_bbox)
 
         def compute_stellar_image(self, *, x: float, y: float) -> Image:
-            return self.compute_kernel_image(x=x, y=y)
-
-        def compute_stellar_bbox(self, *, x: float, y: float) -> Box:
-            return self.kernel_bbox
+            return Image(
+                self.compute_kernel_image(x=x, y=y).array.copy(),
+                bbox=self.compute_stellar_bbox(x=x, y=y),
+            )
 
     psf = _MinimalPSF()
     report = psf._describe()
@@ -144,6 +145,15 @@ def test_gaussian() -> None:
     assert stellar.array[center - 1, center] > stellar.array[center + 1, center]
     assert stellar.array[center, center] > stellar.array[center, center - 1]
     assert stellar.array[center, center] > stellar.array[center - 1, center]
+
+    # Exact ties on both axes; these are the Box.centered_at stamps for
+    # the half-up anchors, one pixel off what half-down would give.
+    for (x, y), expected in (
+        ((1000.5, 500.5), Box.factory[485:518, 985:1018]),
+        ((-1000.5, -500.5), Box.factory[-516:-483, -1016:-983]),
+    ):
+        assert psf.compute_stellar_bbox(x=x, y=y) == expected
+        assert psf.compute_stellar_image(x=x, y=y).bbox == expected
 
     with RoundtripFits(psf) as roundtrip:
         assert roundtrip.result == psf, f"{roundtrip.result} != {psf}"
@@ -227,28 +237,61 @@ def test_piff_reader_reports_no_bandpass() -> None:
     assert reader.read_bandpass("bandpass") is None
 
 
-@pytest.mark.parametrize("x", [1000.0, 1000.2, 1000.4999, 1000.5, 1000.7])
-@pytest.mark.parametrize("y", [2000.0, 2000.5])
-def test_piff_stellar_image_centering(x: float, y: float) -> None:
-    """Test that Piff stellar images are centered on the requested position,
-    including at half-integer positions (DM-57340).
+def _constant_piff_model(flux: float | None = None):
+    """Return a constant circular-Gaussian piff.SimplePSF.
+
+    Skips if Piff or GalSim cannot be imported.
     """
     galsim = pytest.importorskip("galsim")
     piff = pytest.importorskip("piff")
     interp = piff.Mean()
-    interp.mean = np.array([1.5, 0.0, 0.0])  # Gaussian sigma, g1, g2
-    impl = piff.SimplePSF(piff.Gaussian(), interp)
+    if flux is None:
+        interp.mean = np.array([1.5, 0.0, 0.0])  # Gaussian sigma, g1, g2
+        impl = piff.SimplePSF(piff.Gaussian(), interp)
+    else:
+        interp.mean = np.array([flux, 1.5, 0.0, 0.0])  # flux, sigma, g1, g2
+        impl = piff.SimplePSF(piff.Gaussian(fit_flux=True), interp)
     impl.wcs = {0: galsim.PixelScale(1.0)}
     impl.pointing = None
     impl.stars = []
+    return impl
+
+
+@pytest.mark.parametrize("x", [1000.0, 1000.2, 1000.4999, 1000.5, 1000.7])
+@pytest.mark.parametrize("y", [2000.0, 2000.5])
+def test_piff_stellar_image_centering(x: float, y: float) -> None:
+    """Test that Piff stellar images are centered on the requested position,
+    including at half-integer positions.
+    """
+    impl = _constant_piff_model()
     psf = PiffWrapper(impl, bounds=Box.factory[0:4000, 0:4000], stamp_size=25)
     stellar = psf.compute_stellar_image(x=x, y=y)
+    assert stellar.bbox == Box.centered_at(x=x, y=y, shape=YX(y=25, x=25))
     assert stellar.bbox == psf.compute_stellar_bbox(x=x, y=y)
     total = stellar.array.sum()
     x_centroid = np.sum(stellar.array.sum(axis=0) * stellar.bbox.x.arange) / total
     y_centroid = np.sum(stellar.array.sum(axis=1) * stellar.bbox.y.arange) / total
     assert x_centroid == pytest.approx(x, abs=1e-4)
     assert y_centroid == pytest.approx(y, abs=1e-4)
+
+
+def test_piff_rejects_even_stamp_size() -> None:
+    """Test that Piff PSFs with even image sizes are rejected."""
+    impl = _constant_piff_model()
+    with pytest.raises(ValueError, match="stamp_size must be odd"):
+        PiffWrapper(impl, bounds=Box.factory[0:100, 0:100], stamp_size=24)
+    with pytest.raises(ValueError, match="stamp_size must be positive"):
+        PiffWrapper(impl, bounds=Box.factory[0:100, 0:100], stamp_size=0)
+
+
+@pytest.mark.parametrize("compute", ["compute_kernel_image", "compute_stellar_image"])
+@pytest.mark.parametrize("flux", [0.0, -1.0, np.inf])
+def test_piff_rejects_unusable_total_flux(flux: float, compute: str) -> None:
+    """Test that PSF evaluations that can't be normalized raise exceptions."""
+    impl = _constant_piff_model(flux=flux)
+    psf = PiffWrapper(impl, bounds=Box.factory[0:4000, 0:4000], stamp_size=25)
+    with pytest.raises(BadKernelError, match="sum"):
+        getattr(psf, compute)(x=100.0, y=200.0)
 
 
 def test_piff(legacy_piff_psf_and_bbox: tuple[LegacyPsf, Box]) -> None:

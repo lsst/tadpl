@@ -53,7 +53,7 @@ from pydantic.json_schema import JsonSchemaValue
 
 import starlink.Ast as Ast
 
-from .utils import round_half_down, round_half_up
+from .utils import check_odd_size, round_half_down, round_half_up
 
 if TYPE_CHECKING:
     import astropy.coordinates
@@ -417,6 +417,30 @@ class Interval:
             Inclusive minimum point in the interval.
         """
         return cls(start=start, stop=start + size)
+
+    @classmethod
+    def centered_at(cls, *, center: float, size: int) -> Interval:
+        """Construct an interval of the given size centered on a point.
+
+        The center point is the one the interval is symmetric about, chosen by
+        rounding ``center`` half up, which is the convention ``lsst.geom``
+        uses for ``Point2D``-to-``Point2I`` conversions and therefore for
+        stamp placement.
+
+        Parameters
+        ----------
+        center
+            Point to center on.
+        size
+            Number of points in the interval.  Must be odd.
+
+        Raises
+        ------
+        ValueError
+            Raised if ``size`` is not positive or is even.
+        """
+        check_odd_size("size", size)
+        return cls.from_size(size, start=round_half_up(center) - size // 2)
 
     @property
     def min(self) -> int:
@@ -823,6 +847,34 @@ class Box:
     """
 
     @classmethod
+    def _normalize_shape(cls, shape: Sequence[int]) -> YX[int]:
+        """Extract the sizes from a shape argument.
+
+        Parameters
+        ----------
+        shape
+            Sequence of sizes, ordered ``(y, x)`` (except for `XY` instances).
+
+        Returns
+        -------
+        sizes
+            Sizes, ordered ``(y, x)``.
+
+        Raises
+        ------
+        ValueError
+            Raised if ``shape`` is not an accepted form.
+        """
+        match shape:
+            case XY(x=x_size, y=y_size):
+                pass
+            case [y_size, x_size]:
+                pass
+            case _:
+                raise ValueError(f"Invalid sequence for shape: {shape!r}.")
+        return YX(y_size, x_size)
+
+    @classmethod
     def from_shape(cls, shape: Sequence[int], start: Sequence[int] | None = None) -> Box:
         """Construct a box from its shape and optional start.
 
@@ -835,13 +887,7 @@ class Box:
         """
         if start is None:
             start = (0,) * len(shape)
-        match shape:
-            case XY(x=x_size, y=y_size):
-                pass
-            case [y_size, x_size]:
-                pass
-            case _:
-                raise ValueError(f"Invalid sequence for shape: {shape!r}.")
+        y_size, x_size = cls._normalize_shape(shape)
         match start:
             case XY(x=x_start, y=y_start):
                 pass
@@ -850,6 +896,34 @@ class Box:
             case _:
                 raise ValueError(f"Invalid sequence for start: {start!r}.")
         return Box(y=Interval.from_size(y_size, start=y_start), x=Interval.from_size(x_size, start=x_start))
+
+    @classmethod
+    def centered_at(cls, *, x: float, y: float, shape: Sequence[int]) -> Box:
+        """Construct a box of the given shape centered on a point.
+
+        Parameters
+        ----------
+        x
+            Point to center on, in x.  Rounded half up.
+        y
+            Point to center on, in y.  Rounded half up.
+        shape
+            Sequence of sizes, ordered ``(y, x)`` (except for `XY`
+            instances).  Both sizes must be odd.
+
+        Raises
+        ------
+        ValueError
+            Raised if either size is not positive or is even, or if ``shape``
+            is not an accepted form.
+        """
+        y_size, x_size = cls._normalize_shape(shape)
+        check_odd_size("y size", y_size)
+        check_odd_size("x size", x_size)
+        return Box(
+            y=Interval.centered_at(center=y, size=y_size),
+            x=Interval.centered_at(center=x, size=x_size),
+        )
 
     @classmethod
     def from_float_bounds(cls, *, x_min: float, x_max: float, y_min: float, y_max: float) -> Box:
