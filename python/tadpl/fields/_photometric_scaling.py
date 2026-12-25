@@ -17,7 +17,7 @@ import astropy.units
 import numpy as np
 
 from .._geom import Box
-from ._concrete import Field
+from ._base import BaseField
 
 
 def _get_unit_conversion_factor(
@@ -32,7 +32,7 @@ def _get_unit_conversion_factor(
 def compute_unit_conversion_scaling(
     old_unit: astropy.units.UnitBase,
     new_unit: astropy.units.UnitBase,
-    photometric_scaling: Field | None,
+    photometric_scaling: BaseField | None,
     bbox: Box,
     dtype: np.typing.DTypeLike,
 ) -> np.ndarray | float | None:
