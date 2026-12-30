@@ -21,6 +21,8 @@ import pytest
 
 import lsst.utils.tests
 from tadpl import (
+    XY,
+    YX,
     Box,
     Mask,
     MaskPlane,
@@ -253,6 +255,13 @@ def test_basics() -> None:
     with pytest.raises(ValueError, match="Mask array must be 3-d"):
         # Cannot be 2-D.
         Mask(mask.array.reshape((2430, 5)), schema=schema, bbox=Box.factory[0:20, -5:45])
+
+
+def test_shape_as_xy_or_yx() -> None:
+    """Test that a shape given as `XY` or `YX` has the right axes."""
+    schema = MaskSchema([MaskPlane("BAD", "Bad pixel.")])
+    for shape in (XY(x=5, y=3), YX(y=3, x=5), (3, 5)):
+        assert Mask(0, schema=schema, shape=shape).bbox == Box.factory[0:3, 0:5]
 
 
 def test_read_write() -> None:
