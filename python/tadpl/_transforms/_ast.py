@@ -304,6 +304,9 @@ if USING_STARLINK_PYAST:
         def getLabel(self, axis: int) -> str:
             return getattr(self._impl, f"Label_{axis}")
 
+        def permAxes(self, perm: Iterable[int]) -> None:
+            self._impl.permaxes(list(perm))
+
         def getBottom(self, axis: int) -> float:
             return getattr(self._impl, f"Bottom_{axis}")
 

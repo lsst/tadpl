@@ -1229,9 +1229,10 @@ class Mask(GeneralizedImage):
             except KeyError:
                 pass
             else:
-                sky_projection = SkyProjection.from_fits_wcs(
-                    fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
-                )
+                if fits_wcs.has_celestial:
+                    sky_projection = SkyProjection.from_fits_wcs(
+                        fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
+                    )
         if any(card.keyword.startswith("MSKN") for card in hdu.header.cards):
             # New ``tadpl`` form: plane definitions are self-describing
             # via MSKN/MSKM/MSKD cards, so no plane_map is needed.  The on-disk

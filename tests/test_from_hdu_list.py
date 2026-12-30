@@ -439,3 +439,17 @@ def test_normal_read_strips_mp_cards(tmp_path: Path) -> None:
     MaskedImage.read(legacy_cutout).write(rewritten)
     with astropy.io.fits.open(rewritten) as out:
         assert not [k for k in out["MASK"].header if k.startswith("MP_")]
+
+
+def test_origin_without_celestial_wcs(tmp_path: Path) -> None:
+    """Test that a header with an origin and no celestial WCS gives no sky
+    projection.
+    """
+    masked_image, hdu_list = make_hdu_list(tmp_path)
+    legacy_hdu_list = make_legacy_masked_image_hdu_list({"BAD": 0}, {"BAD": (1, 2)})
+    for hdus in (hdu_list, legacy_hdu_list):
+        result = MaskedImage.from_hdu_list(hdus)
+        assert result.bbox.start == masked_image.bbox.start
+        assert result.sky_projection is None
+        assert result.image.sky_projection is None
+        assert result.mask.sky_projection is None
