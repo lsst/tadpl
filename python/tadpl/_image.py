@@ -171,7 +171,7 @@ class Image(GeneralizedImage):
         Assigning to this attribute modifies the existing array in place; the
         bounding box and underlying data pointer are never changed.
         """
-        return astropy.units.Quantity(self._array, self._unit, copy=False)
+        return astropy.units.Quantity(self._array, self._unit, copy=False, dtype=self._array.dtype)
 
     @quantity.setter
     def quantity(self, value: astropy.units.Quantity) -> None:
