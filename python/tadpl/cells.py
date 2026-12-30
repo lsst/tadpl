@@ -306,7 +306,7 @@ class CellGridBounds(pydantic.BaseModel, frozen=True):
             case False:
                 return False
             case True:
-                return self.grid.index_of(x=x, y=y) not in self.missing
+                return not any(box.contains(x=x, y=y) for box in self.missing_boxes())
             case np.ndarray():
                 for box in self.missing_boxes():
                     result = np.logical_and(result, np.logical_not(box.contains(x=x, y=y)))

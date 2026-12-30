@@ -29,10 +29,12 @@ from tadpl import (
     GeneralFrame,
     Interval,
     NoOverlapError,
+    Polygon,
     SerializableXY,
     SerializableYX,
     SkyProjection,
 )
+from tadpl.cells import CellGrid, CellGridBounds, CellIJ
 from tadpl.tests import assert_values_equal, check_bounds_contains_broadcasting
 
 
@@ -485,6 +487,42 @@ def test_intersection_bounds_str_repr() -> None:
         "IntersectionBounds(a=Box(y=Interval(start=0, stop=10), x=Interval(start=0, stop=20)), "
         "b=Box(y=Interval(start=5, stop=15), x=Interval(start=5, stop=25)))"
     )
+
+
+def test_cell_grid_bounds_contains_fractional_positions() -> None:
+    """Test that a missing cell covers half a pixel on each side of its outer
+    pixels, for single points and for arrays.
+    """
+    grid = CellGrid(bbox=Box.factory[0:60, 0:60], cell_shape=YX(y=15, x=15))
+    bounds = CellGridBounds(grid=grid, bbox=grid.bbox, missing=frozenset([CellIJ(i=1, j=2)]))
+    x = np.array([29.4, 29.6, 44.4, 44.6, 35.0, 35.0, 35.0, 35.0])
+    y = np.array([20.0, 20.0, 20.0, 20.0, 14.4, 14.6, 29.4, 29.6])
+    expected = [True, False, False, True, True, False, False, True]
+    assert bounds.contains(x=x, y=y).tolist() == expected
+    assert [bounds.contains(x=a, y=b) for a, b in zip(x.tolist(), y.tolist())] == expected
+
+
+def test_intersection_of_region_with_two_cell_grids() -> None:
+    """Test an intersection in which no pair of operands can be simplified."""
+    bbox = Box.factory[0:600, 0:600]
+    a, b = (
+        CellGridBounds(
+            grid=CellGrid(bbox=bbox, cell_shape=YX(y=size, x=size)),
+            bbox=bbox,
+            missing=frozenset([CellIJ(i=0, j=0)]),
+        )
+        for size in (150, 100)
+    )
+    triangle = Polygon(x_vertices=np.array([0.0, 500, 250]), y_vertices=np.array([0.0, 0, 500]))
+    intersection = triangle.intersection(a).intersection(b)
+    rng = np.random.default_rng(5)
+    x, y = rng.uniform(0.0, 599.0, (2, 1000))
+    np.testing.assert_array_equal(
+        intersection.contains(x=x, y=y),
+        triangle.contains(x=x, y=y) & a.contains(x=x, y=y) & b.contains(x=x, y=y),
+    )
+    with pytest.raises(NoOverlapError):
+        triangle.intersection(a).intersection(Box.factory[700:800, 700:800])
 
 
 def test_box_slicing() -> None:
