@@ -19,7 +19,7 @@ import astropy.units as u
 import astropy.wcs
 import numpy as np
 import pytest
-from astropy.coordinates import Longitude
+from astropy.coordinates import Longitude, SkyCoord
 
 from tadpl import (
     ICRS,
@@ -300,6 +300,15 @@ def test_sky_projection_from_wcs_without_sky() -> None:
     """
     with pytest.raises(ValueError, match="celestial"):
         SkyProjection.from_fits_wcs(astropy.wcs.WCS(naxis=2), GeneralFrame(unit=u.pix))
+
+
+def test_sky_to_pixel_outside_projection() -> None:
+    """Test that a position that the projection cannot reach gives NaN."""
+    wcs = _make_celestial_wcs(("RA---TAN", "DEC--TAN"), (150.0, 2.0), "ICRS")
+    projection = SkyProjection.from_fits_wcs(wcs, GeneralFrame(unit=u.pix))
+    pixel = projection.sky_to_pixel(SkyCoord([330.0, 150.0] * u.deg, [-2.0, 2.0] * u.deg))
+    assert np.isnan(pixel.x).tolist() == [True, False]
+    assert np.isnan(pixel.y).tolist() == [True, False]
 
 
 def test_as_fits_wcs_unrepresentable_returns_none_not_keyerror() -> None:

@@ -167,10 +167,17 @@ if USING_STARLINK_PYAST:
             return Mapping._wrap(self._impl.simplify())
 
         def applyForward(self, xy: Any) -> Any:
-            return self._impl.tran(xy, True)
+            return self._bad_to_nan(self._impl.tran(xy, True))
 
         def applyInverse(self, xy: Any) -> Any:
-            return self._impl.tran(xy, False)
+            return self._bad_to_nan(self._impl.tran(xy, False))
+
+        @staticmethod
+        def _bad_to_nan(xy: np.ndarray) -> np.ndarray:
+            """Replace the AST value for undefined coordinates by NaN, as
+            astshim does.
+            """
+            return np.where(xy == starlink.Ast.BAD, np.nan, xy)
 
         def then(self, other: Mapping) -> Mapping:
             return Mapping._wrap(starlink.Ast.CmpMap(self._impl, other._impl, True))
