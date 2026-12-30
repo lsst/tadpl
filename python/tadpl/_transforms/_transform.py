@@ -526,12 +526,19 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
         Transforms constructed by `FrameSet` may or may not be decomposable.
         """
         if not self._components:
-            if self.in_frame == self._out_frame:
+            if self.in_frame == self._out_frame and self._is_identity():
                 return []
             else:
                 return [self]
         else:
             return list(self._components)
+
+    def _is_identity(self) -> bool:
+        """Return whether this transform leaves all points unchanged."""
+        ast_mapping = self._ast_mapping
+        if isinstance(ast_mapping, astshim.FrameSet):
+            ast_mapping = ast_mapping.getMapping()
+        return isinstance(ast_mapping.simplified(), astshim.UnitMap)
 
     def inverted(self) -> Transform[O, I]:
         """Return the inverse of this transform."""

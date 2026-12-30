@@ -311,6 +311,16 @@ def test_sky_to_pixel_outside_projection() -> None:
     assert np.isnan(pixel.y).tolist() == [True, False]
 
 
+def test_decompose_between_equal_frames() -> None:
+    """Test that a transform from a frame to itself is kept if it moves
+    points.
+    """
+    frame = GeneralFrame(unit=u.pix)
+    transform = Transform.affine(frame, frame, np.array([[2.0, 0.5, 3.0], [0.0, 3.0, 4.0], [0.0, 0.0, 1.0]]))
+    assert transform.decompose() == [transform]
+    assert Transform.affine(frame, frame, np.eye(3)).decompose() == []
+
+
 def test_as_fits_wcs_unrepresentable_returns_none_not_keyerror() -> None:
     """Test that a transform that is not exactly FITS representable returns
     None from ``as_fits_wcs`` rather than crashing on the partial header AST
