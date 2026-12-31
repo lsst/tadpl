@@ -236,6 +236,21 @@ def test_intersection() -> None:
     )
 
 
+def test_intersection_of_touching_boundaries() -> None:
+    """Test an intersection whose boundaries share a line outside of the
+    common area.
+    """
+    notched = Polygon(
+        x_vertices=np.array([0.0, 10, 10, 6, 6, 4, 4, 0]), y_vertices=np.array([0.0, 0, 10, 10, 5, 5, 10, 10])
+    )
+    upper = Polygon(x_vertices=np.array([0.0, 10, 10, 0]), y_vertices=np.array([5.0, 5, 20, 20]))
+    left = Polygon(x_vertices=np.array([0.0, 4, 4, 0]), y_vertices=np.array([5.0, 5, 10, 10]))
+    right = Polygon(x_vertices=np.array([6.0, 10, 10, 6]), y_vertices=np.array([5.0, 5, 10, 10]))
+    result = notched.intersection(upper)
+    assert result.area == 40.0
+    assert result == left.union(right)
+
+
 def test_union() -> None:
     """Test region union."""
     regions = _TestRegions()

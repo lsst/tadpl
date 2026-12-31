@@ -211,6 +211,22 @@ def test_quantity() -> None:
     )
 
 
+@pytest.mark.parametrize("dtype", [np.uint8, np.uint16, np.int32, np.float32, np.float64])
+def test_assignment_keeps_dtype(dtype: type) -> None:
+    """Test that assignments change the pixels for integer images, too."""
+    box = Box.factory[1:3, 1:4]
+    image = Image(0, shape=(4, 5), dtype=dtype, unit=u.adu)
+    image[box] = Image(7, bbox=box, dtype=dtype, unit=u.adu)
+    expected = np.zeros((4, 5), dtype=dtype)
+    expected[1:3, 1:4] = 7
+    np.testing.assert_array_equal(image.array, expected)
+    image.quantity = np.full((4, 5), 9) * u.adu
+    np.testing.assert_array_equal(image.array, np.full((4, 5), 9, dtype=dtype))
+    assert image.array.dtype == dtype
+    assert image.quantity.dtype == dtype
+    assert np.shares_memory(image.quantity.value, image.array)
+
+
 def test_read_write() -> None:
     """Test round-trip through file using GeneralizedImage.write / read."""
     data = np.array([[1.0, 2.0, np.nan, 4.0], [5.0, 6.0, 7.0, 8.0], [9.0, 10.0, 11.0, 12.0]])

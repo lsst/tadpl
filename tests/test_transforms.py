@@ -19,7 +19,7 @@ import astropy.units as u
 import astropy.wcs
 import numpy as np
 import pytest
-from astropy.coordinates import Longitude
+from astropy.coordinates import Longitude, SkyCoord
 
 from tadpl import (
     ICRS,
@@ -243,6 +243,82 @@ def test_fits_wcs_projection_to_legacy() -> None:
     compare_sky_projection_to_legacy_wcs(
         sky_projection, sky_projection.to_legacy(), pixel_frame, bbox, is_fits=True
     )
+
+
+def _make_celestial_wcs(
+    ctype: tuple[str, str],
+    crval: tuple[float, float],
+    radesys: str | None = None,
+    equinox: float | None = None,
+) -> astropy.wcs.WCS:
+    """Return a FITS WCS with pixels of about 0.2 arcsec."""
+    wcs = astropy.wcs.WCS(naxis=2)
+    wcs.wcs.ctype = ctype
+    wcs.wcs.crval = crval
+    wcs.wcs.crpix = (1000.5, 2000.25)
+    wcs.wcs.cd = np.array([[-5.5e-5, 1e-6], [2e-6, 5.6e-5]])
+    wcs.wcs.cunit = ("deg", "deg")
+    if radesys is not None:
+        wcs.wcs.radesys = radesys
+    if equinox is not None:
+        wcs.wcs.equinox = equinox
+    wcs.wcs.set()
+    return wcs
+
+
+@pytest.mark.parametrize(
+    ("wcs", "tolerance"),
+    [
+        (_make_celestial_wcs(("RA---TAN", "DEC--TAN"), (150.0, 2.0), "ICRS"), 1e-3),
+        (_make_celestial_wcs(("RA---TAN", "DEC--TAN"), (150.0, 2.0), "FK5", 2000.0), 0.1),
+        # The precession models of AST and Astropy differ by some mas.
+        (_make_celestial_wcs(("RA---TAN", "DEC--TAN"), (150.0, 2.0), "FK5", 1975.0), 10.0),
+        (_make_celestial_wcs(("RA---TAN", "DEC--TAN"), (150.0, 2.0), "FK4", 1950.0), 100.0),
+        (_make_celestial_wcs(("GLON-TAN", "GLAT-TAN"), (150.0, 2.0)), 10.0),
+        (_make_celestial_wcs(("DEC--TAN", "RA---TAN"), (2.0, 30.0), "ICRS"), 1e-3),
+    ],
+    ids=["ICRS", "FK5 J2000", "FK5 J1975", "FK4 B1950", "Galactic", "declination first"],
+)
+def test_sky_projection_from_other_systems(wcs: astropy.wcs.WCS, tolerance: float) -> None:
+    """Test that a sky projection maps to ICRS for a WCS in another system."""
+    x, y = np.array([0.0, 500.0, 1999.0]), np.array([10.0, 2000.0, 3999.0])
+    expected = wcs.pixel_to_world(x, y).icrs
+    frame = GeneralFrame(unit=u.pix)
+    projection = SkyProjection.from_fits_wcs(wcs, frame)
+    assert projection.pixel_to_sky(x=x, y=y).separation(expected).max() < tolerance * u.mas
+
+    stream = astshim.StringStream(wcs.to_header_string(relax=True))
+    frame_set = astshim.FitsChan(stream, "Encoding=FITS-WCS").read()
+    # The base frame of the header has its first pixel at (1, 1).
+    projection = SkyProjection.from_ast_frame_set(frame_set, frame)
+    assert projection.pixel_to_sky(x=x + 1.0, y=y + 1.0).separation(expected).max() < tolerance * u.mas
+
+
+def test_sky_projection_from_wcs_without_sky() -> None:
+    """Test that a WCS without celestial axes is not taken for a sky
+    projection.
+    """
+    with pytest.raises(ValueError, match="celestial"):
+        SkyProjection.from_fits_wcs(astropy.wcs.WCS(naxis=2), GeneralFrame(unit=u.pix))
+
+
+def test_sky_to_pixel_outside_projection() -> None:
+    """Test that a position that the projection cannot reach gives NaN."""
+    wcs = _make_celestial_wcs(("RA---TAN", "DEC--TAN"), (150.0, 2.0), "ICRS")
+    projection = SkyProjection.from_fits_wcs(wcs, GeneralFrame(unit=u.pix))
+    pixel = projection.sky_to_pixel(SkyCoord([330.0, 150.0] * u.deg, [-2.0, 2.0] * u.deg))
+    assert np.isnan(pixel.x).tolist() == [True, False]
+    assert np.isnan(pixel.y).tolist() == [True, False]
+
+
+def test_decompose_between_equal_frames() -> None:
+    """Test that a transform from a frame to itself is kept if it moves
+    points.
+    """
+    frame = GeneralFrame(unit=u.pix)
+    transform = Transform.affine(frame, frame, np.array([[2.0, 0.5, 3.0], [0.0, 3.0, 4.0], [0.0, 0.0, 1.0]]))
+    assert transform.decompose() == [transform]
+    assert Transform.affine(frame, frame, np.eye(3)).decompose() == []
 
 
 def test_as_fits_wcs_unrepresentable_returns_none_not_keyerror() -> None:

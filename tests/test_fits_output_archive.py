@@ -19,8 +19,9 @@ import astropy.io.fits
 import astropy.table
 import numpy as np
 import pydantic
+import pytest
 
-from tadpl.fits import FitsInputArchive, FitsOutputArchive
+from tadpl.fits import FitsCompressionOptions, FitsInputArchive, FitsOutputArchive
 from tadpl.serialization import ArchiveTree, InputArchive
 
 
@@ -128,3 +129,35 @@ def test_table_read_is_native_byte_order(tmp_path: Path) -> None:
         np.testing.assert_array_equal(read_table[name], table[name], err_msg=name)
     assert array["u"].dtype == np.uint32
     assert array["b"].dtype == np.bool_
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_quantization_with_infinite_pixels(tmp_path: Path, dtype: type) -> None:
+    """Verify that infinite pixels do not affect the other pixels of a tile
+    when it is quantized, and are read back as NaN.
+    """
+    rng = np.random.default_rng(5)
+    size = 150
+    y, x = np.mgrid[:size, :size]
+    regions = [(x - 75) ** 2 + (y - 75) ** 2 < radius**2 for radius in (10, 20, 40, 60)]
+    regions += [x + slope * y < 75 for slope in (0.0, 0.1, 0.5, 1.0)]
+    regions += [rng.random((size, size)) < fraction for fraction in (0.01, 0.1, 0.4)]
+    original: np.ndarray = rng.normal(100.0, 1.0, (len(regions) * size, size)).astype(dtype)
+    infinite = np.concatenate(regions)
+    original[infinite] = np.inf
+    original[1, 1] = -np.inf
+    infinite[1, 1] = True
+    data = original.copy()
+
+    options = FitsCompressionOptions.LOSSY.model_copy(update={"tile_shape": (size, size)})
+    options = options.model_copy(
+        update={"quantization": options.quantization.model_copy(update={"seed": 1})}  # type: ignore[union-attr]
+    )
+    filename = tmp_path / "test.fits"
+    astropy.io.fits.HDUList([astropy.io.fits.PrimaryHDU(), options.make_hdu(data, name="DATA")]).writeto(
+        filename
+    )
+    np.testing.assert_array_equal(data, original)
+    result = astropy.io.fits.getdata(filename, "DATA")
+    np.testing.assert_allclose(result[~infinite], original[~infinite], atol=0.1)
+    np.testing.assert_array_equal(np.isnan(result), infinite)

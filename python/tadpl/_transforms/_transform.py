@@ -175,8 +175,22 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
             Logical coordinate of the first column in the array this WCS
             relates to world coordinates.
 
+        Returns
+        -------
+        `Transform`
+            Transform from pixels to world coordinates.
+
+        Raises
+        ------
+        ValueError
+            If ``out_frame`` is ICRS and the WCS does not map to celestial
+            coordinates.
+
         Notes
         -----
+        If ``out_frame`` is ICRS, a WCS in another celestial system is
+        converted to ICRS.
+
         The ``x0`` and ``y0`` parameters reflect the fact that for FITS, the
         first row and column are always labeled ``(1, 1)``, while in Astropy
         and most other Python libraries, they are ``(0, 0)``.  The `types` in
@@ -190,6 +204,8 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
         ast_stream = astshim.StringStream(fits_wcs.to_header_string(relax=True))
         ast_fits_chan = astshim.FitsChan(ast_stream, "Encoding=FITS-WCS, SipReplace=0, IWC=1")
         ast_frame_set = ast_fits_chan.read()
+        if out_frame is SkyFrame.ICRS:
+            _convert_ast_sky_to_icrs(ast_frame_set)
         _prepend_ast_shift(ast_frame_set, x=x0 - 1.0, y=y0 - 1.0, ast_domain="PIXEL")
         return Transform(
             in_frame,
@@ -515,12 +531,19 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
         Transforms constructed by `FrameSet` may or may not be decomposable.
         """
         if not self._components:
-            if self.in_frame == self._out_frame:
+            if self.in_frame == self._out_frame and self._is_identity():
                 return []
             else:
                 return [self]
         else:
             return list(self._components)
+
+    def _is_identity(self) -> bool:
+        """Return whether this transform leaves all points unchanged."""
+        ast_mapping = self._ast_mapping
+        if isinstance(ast_mapping, astshim.FrameSet):
+            ast_mapping = ast_mapping.getMapping()
+        return isinstance(ast_mapping.simplified(), astshim.UnitMap)
 
     def inverted(self) -> Transform[O, I]:
         """Return the inverse of this transform."""
@@ -714,6 +737,34 @@ def _ast_apply(method: Any, *, x: Any, y: Any) -> XY[float] | XY[np.ndarray]:
     if scalar:
         return XY(float(xy_out[0, 0]), float(xy_out[1, 0]))
     return XY(xy_out[0].reshape(broadcast_shape), xy_out[1].reshape(broadcast_shape))
+
+
+def _convert_ast_sky_to_icrs(ast_frame_set: astshim.FrameSet) -> None:
+    """Convert the current frame of an AST FrameSet to ICRS coordinates, with
+    the right ascension as the first axis.
+
+    Parameters
+    ----------
+    ast_frame_set
+        FrameSet to modify in place, including the mapping to its current
+        frame.
+
+    Raises
+    ------
+    ValueError
+        If the current frame of the FrameSet is not a SkyFrame.
+    """
+    current_frame = ast_frame_set.getFrame(ast_frame_set.current, copy=False)
+    if not isinstance(current_frame, astshim.SkyFrame):
+        raise ValueError(
+            "The current frame of the AST FrameSet is not a SkyFrame, so it has no celestial coordinates "
+            f"(got {type(current_frame).__name__})."
+        )
+    # AST adjusts the mapping only if the attributes of the current frame are
+    # changed through the FrameSet.
+    ast_frame_set.system = "ICRS"
+    if current_frame.lonAxis != 1:
+        ast_frame_set.permAxes([2, 1])
 
 
 def _prepend_ast_shift(ast_frame_set: Any, x: float, y: float, ast_domain: str) -> None:

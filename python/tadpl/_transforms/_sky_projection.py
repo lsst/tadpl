@@ -33,7 +33,7 @@ from ..serialization import ArchiveTree, InputArchive, InvalidParameterError, Ou
 from ..utils import is_none
 from . import _ast as astshim
 from ._frames import Frame, SkyFrame
-from ._transform import Transform, TransformSerializationModel, _ast_apply
+from ._transform import Transform, TransformSerializationModel, _ast_apply, _convert_ast_sky_to_icrs
 
 if TYPE_CHECKING:
     try:
@@ -203,8 +203,15 @@ class SkyProjection[F: Frame](DescribableMixin):
             Logical coordinate of the first column in the array this WCS
             relates to world coordinates.
 
+        Raises
+        ------
+        ValueError
+            If the WCS does not map to celestial coordinates.
+
         Notes
         -----
+        A WCS in another celestial system is converted to ICRS.
+
         The ``x0`` and ``y0`` parameters reflect the fact that for FITS, the
         first row and column are always labeled ``(1, 1)``, while in Astropy
         and most other Python libraries, they are ``(0, 0)``.  The `types` in
@@ -250,13 +257,7 @@ class SkyProjection[F: Frame](DescribableMixin):
         ValueError
             If the current frame of the FrameSet is not a SkyFrame.
         """
-        current_frame = ast_frame_set.getFrame(ast_frame_set.current, copy=False)
-        if not isinstance(current_frame, astshim.SkyFrame):
-            raise ValueError(
-                "The current frame of the AST FrameSet is not a SkyFrame "
-                f"(got {type(current_frame).__name__})."
-            )
-        current_frame.system = "ICRS"
+        _convert_ast_sky_to_icrs(ast_frame_set)
         return SkyProjection(Transform(pixel_frame, SkyFrame.ICRS, ast_frame_set, in_bounds=pixel_bounds))
 
     @property

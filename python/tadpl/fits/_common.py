@@ -245,11 +245,16 @@ class FitsCompressionOptions(pydantic.BaseModel, frozen=True):
         Parameters
         ----------
         data
-            Pixel data to store in the HDU.
+            Pixel data to store in the HDU.  Infinite pixels are stored as NaN
+            if the data are quantized.
         name
             ``EXTNAME`` of the HDU.
         """
         if self.quantization is not None:
+            if data.dtype.kind == "f" and np.isinf(data).any():
+                # The noise of a tile with infinite pixels can come out as NaN,
+                # and then all pixels of the tile are lost.
+                data = np.where(np.isinf(data), np.asarray(np.nan, dtype=data.dtype), data)
             return astropy.io.fits.CompImageHDU(
                 data,
                 name=name,

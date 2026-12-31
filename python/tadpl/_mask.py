@@ -41,7 +41,7 @@ from lsst.resources import ResourcePath, ResourcePathExpression
 
 from . import fits
 from ._generalized_image import GeneralizedImage
-from ._geom import YX, Box, NoOverlapError
+from ._geom import XY, YX, Box, NoOverlapError
 from ._transforms import Frame, SkyProjection, SkyProjectionSerializationModel
 from .describe import DescribableMixin, DescribeOptions, FieldRole, Report, ReportField, ReportTable
 from .serialization import (
@@ -514,7 +514,7 @@ class Mask(GeneralizedImage):
     ) -> None:
         super().__init__(metadata)
         if shape is not None:
-            shape = tuple(shape)
+            shape = (shape.y, shape.x) if isinstance(shape, XY) else tuple(shape)
         if isinstance(array_or_fill, np.ndarray):
             array = np.array(array_or_fill, dtype=schema.dtype, copy=None)
             if array.ndim != 3:
@@ -1229,9 +1229,10 @@ class Mask(GeneralizedImage):
             except KeyError:
                 pass
             else:
-                sky_projection = SkyProjection.from_fits_wcs(
-                    fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
-                )
+                if fits_wcs.has_celestial:
+                    sky_projection = SkyProjection.from_fits_wcs(
+                        fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
+                    )
         if any(card.keyword.startswith("MSKN") for card in hdu.header.cards):
             # New ``tadpl`` form: plane definitions are self-describing
             # via MSKN/MSKM/MSKD cards, so no plane_map is needed.  The on-disk

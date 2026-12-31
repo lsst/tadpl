@@ -171,7 +171,7 @@ class Image(GeneralizedImage):
         Assigning to this attribute modifies the existing array in place; the
         bounding box and underlying data pointer are never changed.
         """
-        return astropy.units.Quantity(self._array, self._unit, copy=False)
+        return astropy.units.Quantity(self._array, self._unit, copy=False, dtype=self._array.dtype)
 
     @quantity.setter
     def quantity(self, value: astropy.units.Quantity) -> None:
@@ -548,9 +548,10 @@ class Image(GeneralizedImage):
             except KeyError:
                 pass
             else:
-                sky_projection = SkyProjection.from_fits_wcs(
-                    fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
-                )
+                if fits_wcs.has_celestial:
+                    sky_projection = SkyProjection.from_fits_wcs(
+                        fits_wcs, pixel_frame=fits_wcs_frame, x0=yx0.x, y0=yx0.y
+                    )
         # FITS data is big-endian; uncompressed HDUs are returned that way.
         array = hdu.data.astype(hdu.data.dtype.newbyteorder("="), copy=False)
         image = Image(array, yx0=yx0, unit=unit, sky_projection=sky_projection)

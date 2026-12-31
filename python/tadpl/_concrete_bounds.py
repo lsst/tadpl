@@ -109,7 +109,12 @@ def _intersect_ib(lhs: IntersectionBounds, rhs: Bounds) -> Bounds:
     if isinstance(a_intersection, IntersectionBounds):
         # Intersection with the 'a' operand didn't simplify; try the 'b'
         # operand instead.
-        return lhs._a.intersection(lhs._b.intersection(rhs))
+        b_intersection = lhs._b.intersection(rhs)
+        if isinstance(b_intersection, IntersectionBounds):
+            # Neither operand simplifies.
+            _intersect_box_box(lhs.bbox, rhs.bbox)  # will raise if they don't overlap
+            return IntersectionBounds(lhs, rhs)
+        return lhs._a.intersection(b_intersection)
     else:
         return a_intersection.intersection(lhs._b)
 
@@ -149,6 +154,10 @@ def _intersect_region_region(lhs: Region, rhs: Region) -> Region:
     impl = shapely.intersection(lhs._impl, rhs._impl)
     if not impl.area:
         raise NoOverlapError(f"No overlap between {lhs} and {rhs}.")
+    if isinstance(impl, shapely.GeometryCollection):
+        # Boundaries that touch outside of the common area add points and
+        # lines, which have no area.
+        impl = shapely.union_all([geometry for geometry in impl.geoms if geometry.area])
     assert isinstance(impl, shapely.Polygon | shapely.MultiPolygon), (
         "Polygon intersections should be polygons or multi-polygons."
     )
