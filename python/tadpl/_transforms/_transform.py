@@ -175,6 +175,11 @@ class Transform[I: Frame, O: Frame](DescribableMixin):
             Logical coordinate of the first column in the array this WCS
             relates to world coordinates.
 
+        Returns
+        -------
+        `Transform`
+            Transform from pixels to world coordinates.
+
         Raises
         ------
         ValueError
