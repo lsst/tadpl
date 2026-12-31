@@ -154,7 +154,7 @@ def _intersect_region_region(lhs: Region, rhs: Region) -> Region:
     impl = shapely.intersection(lhs._impl, rhs._impl)
     if not impl.area:
         raise NoOverlapError(f"No overlap between {lhs} and {rhs}.")
-    if impl.geom_type == "GeometryCollection":
+    if isinstance(impl, shapely.GeometryCollection):
         # Boundaries that touch outside of the common area add points and
         # lines, which have no area.
         impl = shapely.union_all([geometry for geometry in impl.geoms if geometry.area])
