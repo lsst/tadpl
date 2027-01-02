@@ -13,6 +13,7 @@ Python API
    fits.rst
    json.rst
    ndf.rst
+   zarr.rst
    diagram.rst
    schema_docs.rst
    tests.rst

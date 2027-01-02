@@ -17,3 +17,5 @@ rich
 piff >= 1.6
 galsim >= 2.7
 zstandard
+xarray >= 2024.1
+zarr >= 3.0
